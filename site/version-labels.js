@@ -32,7 +32,7 @@
     return categoryLabels[key] || key;
   }
 
-  /** Wall time used for cross-lang runtime comparisons (Java warm path when present). */
+  /** Clock elapsed time (ms) for cross-language comparisons (Java uses warm path when present). */
   function runtimeMs(row) {
     if (!row) return null;
     const warm = row.warm_wall_ms;

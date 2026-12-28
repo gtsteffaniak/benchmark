@@ -1,6 +1,6 @@
 {
   "schema": "report/v1",
-  "generated_at": "2026-12-28T15:30:45.277354808Z",
+  "generated_at": "2026-12-28T15:40:42.535992823Z",
   "manifest_id": "20261228T151253Z-05d7f98eb409aa0a",
   "profile": "verify",
   "prev_manifest_id": "20261228T151253Z-05d7f98eb409aa0a",
@@ -51,7 +51,7 @@
       "status": "ok",
       "median_wall_ms": 446.636192,
       "p95_wall_ms": 446.636192,
-      "warm_wall_ms": 305.780511,
+      "warm_wall_ms": 221.28,
       "startup_ms": 140.855681,
       "median_user_ms": 174.398,
       "median_sys_ms": 46.882,
@@ -189,7 +189,7 @@
       "status": "ok",
       "median_wall_ms": 288.192935,
       "p95_wall_ms": 288.192935,
-      "warm_wall_ms": 147.33725399999997,
+      "warm_wall_ms": 143.542,
       "startup_ms": 140.855681,
       "median_user_ms": 122.363,
       "median_sys_ms": 21.179,
@@ -304,7 +304,7 @@
       "status": "ok",
       "median_wall_ms": 761.599658,
       "p95_wall_ms": 761.599658,
-      "warm_wall_ms": 620.743977,
+      "warm_wall_ms": 467.798,
       "startup_ms": 140.855681,
       "median_user_ms": 355.692,
       "median_sys_ms": 112.106,
@@ -350,7 +350,7 @@
       "status": "ok",
       "median_wall_ms": 567.528858,
       "p95_wall_ms": 567.528858,
-      "warm_wall_ms": 426.673177,
+      "warm_wall_ms": 340.836,
       "startup_ms": 140.855681,
       "median_user_ms": 280.77,
       "median_sys_ms": 60.066,
@@ -373,7 +373,7 @@
       "status": "ok",
       "median_wall_ms": 399.419244,
       "p95_wall_ms": 399.419244,
-      "warm_wall_ms": 258.563563,
+      "warm_wall_ms": 193.909,
       "startup_ms": 140.855681,
       "median_user_ms": 140.275,
       "median_sys_ms": 53.634,
@@ -396,7 +396,7 @@
       "status": "ok",
       "median_wall_ms": 1314.724178,
       "p95_wall_ms": 1314.724178,
-      "warm_wall_ms": 1173.868497,
+      "warm_wall_ms": 767.744,
       "startup_ms": 140.855681,
       "median_user_ms": 740.118,
       "median_sys_ms": 27.626,
@@ -2088,109 +2088,12 @@
   "toolchains": [
     {
       "lang": "go",
-      "version_id": "1.28rc1",
-      "display_label": "Go 1.28 RC",
-      "major_order": 2999,
-      "measured": false,
-      "preview": true,
-      "exact_version": "1.28rc1"
-    },
-    {
-      "lang": "go",
-      "version_id": "1.27.5",
-      "display_label": "Go 1.27",
-      "major_order": 127,
-      "measured": false,
-      "exact_version": "1.27.5"
-    },
-    {
-      "lang": "go",
-      "version_id": "1.26.12",
-      "display_label": "Go 1.26",
-      "major_order": 126,
-      "measured": false,
-      "exact_version": "1.26.12"
-    },
-    {
-      "lang": "go",
-      "version_id": "1.25.14",
-      "display_label": "Go 1.25",
-      "major_order": 125,
-      "measured": false,
-      "exact_version": "1.25.14"
-    },
-    {
-      "lang": "go",
-      "version_id": "1.24.13",
-      "display_label": "Go 1.24",
-      "major_order": 124,
-      "measured": false,
-      "exact_version": "1.24.13"
-    },
-    {
-      "lang": "go",
-      "version_id": "1.23.12",
-      "display_label": "Go 1.23",
-      "major_order": 123,
-      "measured": false,
-      "exact_version": "1.23.12"
-    },
-    {
-      "lang": "go",
       "version_id": "1.22.12",
       "display_label": "Go 1.22",
       "major_order": 122,
       "measured": true,
       "verify_pin": true,
       "exact_version": "1.22.12"
-    },
-    {
-      "lang": "go",
-      "version_id": "1.21.13",
-      "display_label": "Go 1.21",
-      "major_order": 121,
-      "measured": false,
-      "exact_version": "1.21.13"
-    },
-    {
-      "lang": "rust",
-      "version_id": "1.101.0",
-      "display_label": "Rust 1.101",
-      "major_order": 201,
-      "measured": false,
-      "exact_version": "1.101.0"
-    },
-    {
-      "lang": "rust",
-      "version_id": "1.100.1",
-      "display_label": "Rust 1.100",
-      "major_order": 200,
-      "measured": false,
-      "exact_version": "1.100.1"
-    },
-    {
-      "lang": "rust",
-      "version_id": "1.99.1",
-      "display_label": "Rust 1.99",
-      "major_order": 199,
-      "measured": false,
-      "exact_version": "1.99.1"
-    },
-    {
-      "lang": "rust",
-      "version_id": "1.98.1",
-      "display_label": "Rust 1.98",
-      "major_order": 198,
-      "measured": false,
-      "exact_version": "1.98.1"
-    },
-    {
-      "lang": "rust",
-      "version_id": "1.97.1",
-      "display_label": "Rust 1.97",
-      "major_order": 197,
-      "measured": false,
-      "exact_version": "1.97.1"
     },
     {
       "lang": "rust",
@@ -2203,100 +2106,12 @@
     },
     {
       "lang": "cpp",
-      "version_id": "gcc-16.2.0",
-      "display_label": "GCC 16",
-      "major_order": 16,
-      "measured": false,
-      "exact_version": "gcc-16.2.0"
-    },
-    {
-      "lang": "cpp",
-      "version_id": "gcc-15.3.0",
-      "display_label": "GCC 15",
-      "major_order": 15,
-      "measured": false,
-      "exact_version": "gcc-15.3.0"
-    },
-    {
-      "lang": "cpp",
-      "version_id": "gcc-14.4.0",
-      "display_label": "GCC 14",
-      "major_order": 14,
-      "measured": false,
-      "exact_version": "gcc-14.4.0"
-    },
-    {
-      "lang": "cpp",
       "version_id": "gcc-13.5.0",
       "display_label": "GCC 13",
       "major_order": 13,
       "measured": true,
       "verify_pin": true,
       "exact_version": "gcc-13.5.0"
-    },
-    {
-      "lang": "cpp",
-      "version_id": "gcc-12.5.0",
-      "display_label": "GCC 12",
-      "major_order": 12,
-      "measured": false,
-      "exact_version": "gcc-12.5.0"
-    },
-    {
-      "lang": "cpp",
-      "version_id": "gcc-11.5.0",
-      "display_label": "GCC 11",
-      "major_order": 11,
-      "measured": false,
-      "exact_version": "gcc-11.5.0"
-    },
-    {
-      "lang": "java",
-      "version_id": "temurin-27",
-      "display_label": "Java 27",
-      "major_order": 27,
-      "measured": false,
-      "exact_version": "temurin-27"
-    },
-    {
-      "lang": "java",
-      "version_id": "temurin-26",
-      "display_label": "Java 26",
-      "major_order": 26,
-      "measured": false,
-      "exact_version": "temurin-26"
-    },
-    {
-      "lang": "java",
-      "version_id": "temurin-25",
-      "display_label": "Java 25",
-      "major_order": 25,
-      "measured": false,
-      "exact_version": "temurin-25"
-    },
-    {
-      "lang": "java",
-      "version_id": "temurin-24",
-      "display_label": "Java 24",
-      "major_order": 24,
-      "measured": false,
-      "exact_version": "temurin-24"
-    },
-    {
-      "lang": "java",
-      "version_id": "temurin-23",
-      "display_label": "Java 23",
-      "major_order": 23,
-      "measured": false,
-      "exact_version": "temurin-23"
-    },
-    {
-      "lang": "java",
-      "version_id": "temurin-22",
-      "display_label": "Java 22",
-      "major_order": 22,
-      "measured": false,
-      "exact_version": "temurin-22"
     },
     {
       "lang": "java",
@@ -2309,52 +2124,12 @@
     },
     {
       "lang": "python",
-      "version_id": "3.15.3",
-      "display_label": "Python 3.15",
-      "major_order": 315,
-      "measured": false,
-      "exact_version": "3.15.3"
-    },
-    {
-      "lang": "python",
-      "version_id": "3.14.11",
-      "display_label": "Python 3.14",
-      "major_order": 314,
-      "measured": false,
-      "exact_version": "3.14.11"
-    },
-    {
-      "lang": "python",
-      "version_id": "3.13.18",
-      "display_label": "Python 3.13",
-      "major_order": 313,
-      "measured": false,
-      "exact_version": "3.13.18"
-    },
-    {
-      "lang": "python",
       "version_id": "3.12.16",
       "display_label": "Python 3.12",
       "major_order": 312,
       "measured": true,
       "verify_pin": true,
       "exact_version": "3.12.16"
-    },
-    {
-      "lang": "python",
-      "version_id": "3.11.18",
-      "display_label": "Python 3.11",
-      "major_order": 311,
-      "measured": false,
-      "exact_version": "3.11.18"
-    },
-    {
-      "lang": "python",
-      "version_id": "3.10.22",
-      "display_label": "Python 3.10",
-      "major_order": 310,
-      "measured": false,
-      "exact_version": "3.10.22"
     }
   ]
 }

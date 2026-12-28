@@ -25,6 +25,17 @@ func BuildToolchainCatalog(tc config.ToolchainsFile, measured map[string]bool) [
 	return out
 }
 
+// FilterMeasuredToolchains keeps only toolchains present in the manifest results.
+func FilterMeasuredToolchains(in []model.ReportToolchain) []model.ReportToolchain {
+	out := make([]model.ReportToolchain, 0, len(in))
+	for _, t := range in {
+		if t.Measured {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 func BuildProgramCatalog(programs config.ProgramsFile) []model.ReportProgram {
 	out := make([]model.ReportProgram, 0, len(programs.Programs))
 	for _, p := range programs.Programs {

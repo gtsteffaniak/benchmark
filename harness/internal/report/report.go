@@ -127,7 +127,9 @@ func Generate(opts Options) model.Report {
 		Host:           opts.Manifest.Host,
 		Protocol:       prot,
 		Programs:       BuildProgramCatalog(derefPrograms(opts.Programs)),
-		Toolchains:     BuildToolchainCatalog(derefToolchains(opts.Toolchains), measured),
+		Toolchains: FilterMeasuredToolchains(
+			BuildToolchainCatalog(derefToolchains(opts.Toolchains), measured),
+		),
 	}
 	if opts.RedactHost {
 		rep.Redaction = &model.Redaction{Host: true, Paths: true}
