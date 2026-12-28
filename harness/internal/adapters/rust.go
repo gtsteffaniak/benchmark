@@ -28,6 +28,11 @@ func (a *RustAdapter) Build(ctx context.Context, req LaunchRequest) (string, err
 	if _, err := os.Stat(filepath.Join(dir, "main.rs")); err != nil {
 		return "", fmt.Errorf("missing %s: %w", dir, err)
 	}
+	if req.ForceRebuild {
+		if err := CleanBuildArtifacts(req.RepoRoot, "rust", req.Version.ID, req.ProgramID); err != nil {
+			return "", err
+		}
+	}
 	if _, err := os.Stat(bin); err == nil {
 		return bin, nil
 	}

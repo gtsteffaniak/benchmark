@@ -24,6 +24,7 @@
       category: "",
       query: "",
       langs: new Set(),
+      langsTouched: false,
       sortKey: "program",
       sortDir: 1,
     },
@@ -262,7 +263,10 @@
     state.tables.category = params.get("cat") || "";
     state.tables.query = params.get("q") || "";
     const langs = params.get("langs");
-    state.tables.langs = new Set(langs ? langs.split(",").filter(Boolean) : []);
+    if (langs !== null) {
+      state.tables.langs = new Set(langs.split(",").filter(Boolean));
+      state.tables.langsTouched = true;
+    }
     state.graphs.metric = params.get("metric") || "runtime";
     state.graphs.category = params.get("gcat") || "";
     state.graphs.showAll = params.get("allgraphs") === "1";
@@ -344,6 +348,7 @@
   function langSetIsAllSelected(report) {
     const all = measuredLangs(report);
     if (!all.length) return true;
+    if (!state.tables.langsTouched) return true;
     if (state.tables.langs.size !== all.length) return false;
     return all.every((l) => state.tables.langs.has(l));
   }
@@ -351,7 +356,9 @@
   function ensureLangDefaults(report) {
     const all = measuredLangs(report);
     if (!all.length) return;
-    if (state.tables.langs.size === 0) state.tables.langs = new Set(all);
+    if (!state.tables.langsTouched && state.tables.langs.size === 0) {
+      state.tables.langs = new Set(all);
+    }
   }
 
   function filteredOkRows(report) {
@@ -714,7 +721,7 @@
     );
   }
 
-  function langAvgChart(title, yLabel, pick) {
+  function langAvgChart(title, yLabel, pick, subtitle) {
     const canvas = el("canvas", {});
     const section = el(
       "section",
@@ -722,12 +729,15 @@
       el("h2", { text: title }),
       el("p", {
         className: "muted",
-        text: "Average across measured workloads (selected versions). Elapsed time is clock time from start to finish of the process.",
+        text:
+          subtitle ||
+          "Average across measured workloads (selected versions). Elapsed time is clock time from start to finish of the process.",
       }),
       el("div", { className: "chart-box" }, canvas),
     );
     const rows = filteredOkRows(state.report);
-    const avgs = BI.avgByLang ? BI.avgByLang(rows, pick) : new Map();
+    const metricId = title.toLowerCase().includes("build") ? "build_dev_ms" : null;
+    const avgs = BI.avgByLang ? BI.avgByLang(rows, pick, metricId) : new Map();
     let langs = [...avgs.keys()];
     const labels0 = langs.map((l) => l);
     const data0 = langs.map((l) => avgs.get(l));
@@ -762,12 +772,31 @@
     main.appendChild(filtersToolbar());
     const pickRt = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
     main.appendChild(langAvgChart("Average run time by language", "milliseconds", pickRt));
-    main.appendChild(langAvgChart("Average build time by language", "milliseconds", (r) => r.build_dev_ms));
-    main.appendChild(langAvgChart("Average artifact size by language", "KiB", (r) => r.artifact_dev_kb));
+    main.appendChild(
+      langAvgChart(
+        "Average dev build time by language",
+        "milliseconds",
+        (r) => (r.lang === "python" ? null : r.build_dev_ms),
+        "Fresh compile per program (verify clears cached binaries). Python has no compile step.",
+      ),
+    );
+    main.appendChild(
+      langAvgChart(
+        "Average artifact size by language",
+        "KiB",
+        (r) => r.artifact_dev_kb,
+        "Go/Rust/C++: native binary on disk. Java: .class files. Python: main.py source. C++ binaries are dynamically linked (libc not counted).",
+      ),
+    );
     main.appendChild(langAvgChart("Average start time by language", "milliseconds", (r) => r.startup_ms ?? (r.program === "01-hello-startup" ? r.median_wall_ms : null)));
     main.appendChild(langAvgChart("Average CPU use by language", "percent", (r) => r.cpu_pct));
     const cmp = renderKeyDifferences(state.report);
     if (cmp) main.appendChild(cmp);
+  }
+
+  function langIsOn(report, lang) {
+    if (!state.tables.langsTouched) return true;
+    return state.tables.langs.has(lang);
   }
 
   function langPickerUI() {
@@ -776,7 +805,7 @@
     const pills = el("div", { className: "lang-pills" });
     pills.appendChild(el("span", { className: "muted", text: "Languages:" }));
     for (const lang of langs) {
-      const on = state.tables.langs.has(lang);
+      const on = langIsOn(report, lang);
       const btn = el("button", {
         type: "button",
         className: `pill${on ? " active" : ""}`,
@@ -785,6 +814,7 @@
         style: `color:${L.langColor ? L.langColor(lang) : ""}`,
       });
       btn.addEventListener("click", () => {
+        state.tables.langsTouched = true;
         ensureLangDefaults(report);
         if (state.tables.langs.has(lang)) state.tables.langs.delete(lang);
         else state.tables.langs.add(lang);
@@ -829,7 +859,8 @@
   }
 
   function langVisible(lang) {
-    return state.tables.langs.has(lang);
+    if (!state.report) return true;
+    return langIsOn(state.report, lang);
   }
 
   function filtersToolbar() {
@@ -1430,6 +1461,8 @@
   function render() {
     const main = document.getElementById("main");
     if (!main || !state.report) return;
+    ensureLangDefaults(state.report);
+    ensureVersionDefaults(state.report);
     destroyCharts();
     main.replaceChildren();
     if (state.view === "overview") renderOverview(main);
@@ -1460,6 +1493,10 @@
 
     window.addEventListener("hashchange", () => {
       readStateFromUrl();
+      if (state.report) {
+        ensureLangDefaults(state.report);
+        ensureVersionDefaults(state.report);
+      }
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.setAttribute("aria-current", btn.dataset.view === state.view ? "page" : "false");
       });

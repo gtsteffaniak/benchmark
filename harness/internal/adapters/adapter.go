@@ -11,12 +11,13 @@ import (
 )
 
 type LaunchRequest struct {
-	RepoRoot   string
-	Lang       string
-	Version    config.VersionEntry
-	ProgramID  string
-	WorkUnits  float64
-	BinaryPath string
+	RepoRoot     string
+	Lang         string
+	Version      config.VersionEntry
+	ProgramID    string
+	WorkUnits    float64
+	BinaryPath   string
+	ForceRebuild bool
 }
 
 type Adapter interface {

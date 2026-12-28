@@ -41,11 +41,12 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 		return trial, err
 	}
 	req := adapters.LaunchRequest{
-		RepoRoot:  opts.RepoRoot,
-		Lang:      opts.Cell.Lang,
-		Version:   opts.Ver,
-		ProgramID: opts.Cell.Program,
-		WorkUnits: opts.Prog.WorkUnits,
+		RepoRoot:     opts.RepoRoot,
+		Lang:         opts.Cell.Lang,
+		Version:      opts.Ver,
+		ProgramID:    opts.Cell.Program,
+		WorkUnits:    opts.Prog.WorkUnits,
+		ForceRebuild: true,
 	}
 	buildStart := time.Now()
 	built, err := ad.Build(ctx, req)

@@ -28,6 +28,11 @@ func (a *JavaAdapter) Build(ctx context.Context, req LaunchRequest) (string, err
 	if _, err := os.Stat(filepath.Join(dir, "Main.java")); err != nil {
 		return "", fmt.Errorf("missing %s: %w", dir, err)
 	}
+	if req.ForceRebuild {
+		if err := CleanBuildArtifacts(req.RepoRoot, "java", req.Version.ID, req.ProgramID); err != nil {
+			return "", err
+		}
+	}
 	if err := localJavaBuild(ctx, req.RepoRoot, dir, classDir); err != nil {
 		return "", err
 	}

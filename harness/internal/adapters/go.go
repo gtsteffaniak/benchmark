@@ -27,6 +27,11 @@ func (a *GoAdapter) Build(ctx context.Context, req LaunchRequest) (string, error
 	if _, err := os.Stat(filepath.Join(dir, "main.go")); err != nil {
 		return "", fmt.Errorf("missing %s: %w", dir, err)
 	}
+	if req.ForceRebuild {
+		if err := CleanBuildArtifacts(req.RepoRoot, "go", req.Version.ID, req.ProgramID); err != nil {
+			return "", err
+		}
+	}
 	if _, err := os.Stat(bin); err == nil {
 		return bin, nil
 	}

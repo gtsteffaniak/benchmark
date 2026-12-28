@@ -14,10 +14,30 @@
     return v.reduce((a, b) => a + b, 0) / v.length;
   }
 
-  function avgByLang(rows, pick) {
+  /** Ignore values that look like missing measurements (not failed trials). */
+  function metricSampleOk(row, metric, value) {
+    if (value == null || Number.isNaN(value)) return false;
+    if (metric === "build_dev_ms") {
+      if (row.lang === "python") return false;
+      return value >= 50;
+    }
+    if (metric === "runtime" || metric === "warm_wall_ms" || metric === "median_wall_ms") {
+      return value > 0;
+    }
+    return value > 0;
+  }
+
+  function avgByLang(rows, pick, metricId) {
     const out = new Map();
     for (const lang of new Set(rows.map((r) => r.lang))) {
-      const vals = rows.filter((r) => r.lang === lang).map(pick).filter((x) => x != null && x > 0);
+      const vals = rows
+        .filter((r) => r.lang === lang)
+        .map((r) => {
+          const v = pick(r);
+          if (metricId && !metricSampleOk(r, metricId, v)) return null;
+          return v;
+        })
+        .filter((x) => x != null && x > 0);
       const a = avg(vals);
       if (a != null) out.set(lang, a);
     }

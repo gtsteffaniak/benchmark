@@ -32,6 +32,10 @@ func Generate(opts Options) model.Report {
 		p95 := sampler.P95(t.Timing.WallNS)
 		user := sampler.Median(t.Timing.UserNS)
 		sys := sampler.Median(t.Timing.SysNS)
+		buildMS := float64(t.Timing.BuildWallNS) / 1e6
+		if t.Lang == "python" {
+			buildMS = 0
+		}
 		row := model.ReportRow{
 			Lang:           t.Lang,
 			Version:        t.Version,
@@ -43,7 +47,7 @@ func Generate(opts Options) model.Report {
 			P95WallMS:      float64(p95) / 1e6,
 			MedianUserMS:   float64(user) / 1e6,
 			MedianSysMS:    float64(sys) / 1e6,
-			BuildDevMS:     float64(t.Timing.BuildWallNS) / 1e6,
+			BuildDevMS:     buildMS,
 			ArtifactDevKB:  float64(t.Timing.ArtifactBytes) / 1024.0,
 			ArtifactRelKB:  float64(t.Timing.ArtifactBytes) / 1024.0,
 			TrialCount:     len(t.Timing.WallNS),
