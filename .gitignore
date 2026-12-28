@@ -3,6 +3,9 @@
 results/
 *.class
 /bin/
+/node_modules/
+/package.json
+/package-lock.json
 
 # Keep published report data versioned
 !site/data/

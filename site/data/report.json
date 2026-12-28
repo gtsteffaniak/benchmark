@@ -1,105 +1,826 @@
 {
   "schema": "report/v1",
-  "generated_at": "2026-12-28T12:00:00Z",
-  "manifest_id": "mnf_2026-12-28_compare_a",
-  "profile": "compare",
-  "prev_manifest_id": "mnf_2026-12-20_compare_a",
+  "generated_at": "2026-12-28T14:50:33.592257826Z",
+  "manifest_id": "20261228T144804Z-777a7ae281bcde36",
+  "profile": "verify",
+  "prev_manifest_id": "mnf_2026-12-28_compare_a",
   "summary": {
-    "trials": 24,
-    "passed": 22,
-    "failed": 1,
-    "noisy": 1,
-    "control_drift_ratio": 0.018
+    "trials": 90,
+    "passed": 90,
+    "failed": 0
   },
   "rows": [
     {
       "lang": "go",
-      "version": "1.27.5",
+      "version": "1.22.12",
       "program": "01-hello-startup",
       "status": "ok",
-      "median_wall_ms": 12.4,
-      "p95_wall_ms": 14.1,
-      "delta_pct": -2.1,
-      "ci_low_pct": -4.5,
-      "ci_high_pct": 0.3
+      "median_wall_ms": 27.79795,
+      "p95_wall_ms": 27.79795,
+      "redacted": true
     },
     {
       "lang": "go",
-      "version": "1.27.5",
-      "program": "10-log-scan",
+      "version": "1.22.12",
+      "program": "02-cli-arg-parser",
       "status": "ok",
-      "median_wall_ms": 842,
-      "p95_wall_ms": 910.2,
-      "delta_pct": 1.2
+      "median_wall_ms": 2.133385,
+      "p95_wall_ms": 2.133385,
+      "redacted": true
     },
     {
       "lang": "go",
-      "version": "1.25.14",
-      "program": "10-log-scan",
+      "version": "1.22.12",
+      "program": "03-binary-trees",
       "status": "ok",
-      "median_wall_ms": 871.5,
-      "p95_wall_ms": 948,
-      "delta_pct": 4.8
+      "median_wall_ms": 3.603575,
+      "p95_wall_ms": 3.603575,
+      "redacted": true
     },
     {
-      "lang": "rust",
-      "version": "1.100.1",
-      "program": "10-log-scan",
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "04-primes-sieve",
       "status": "ok",
-      "median_wall_ms": 795.2,
-      "p95_wall_ms": 860.4,
-      "delta_pct": -1
+      "median_wall_ms": 10.181241,
+      "p95_wall_ms": 10.181241,
+      "redacted": true
     },
     {
-      "lang": "rust",
-      "version": "1.100.1",
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "05-nbody",
+      "status": "ok",
+      "median_wall_ms": 73.878555,
+      "p95_wall_ms": 73.878555,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "06-matrix-mul",
+      "status": "ok",
+      "median_wall_ms": 2.193137,
+      "p95_wall_ms": 2.193137,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "07-graph-dijkstra",
+      "status": "ok",
+      "median_wall_ms": 5.20109,
+      "p95_wall_ms": 5.20109,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "08-json-parse-gen",
+      "status": "ok",
+      "median_wall_ms": 2.044164,
+      "p95_wall_ms": 2.044164,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "09-csv-aggregation",
+      "status": "ok",
+      "median_wall_ms": 3.496074,
+      "p95_wall_ms": 3.496074,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 23.907733,
+      "p95_wall_ms": 23.907733,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "11-lru-cache-sim",
+      "status": "ok",
+      "median_wall_ms": 64.44144,
+      "p95_wall_ms": 64.44144,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "12-worker-pool-pipeline",
+      "status": "ok",
+      "median_wall_ms": 6.918391,
+      "p95_wall_ms": 6.918391,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "13-concurrent-http-server",
+      "status": "ok",
+      "median_wall_ms": 41.286006,
+      "p95_wall_ms": 41.286006,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
       "program": "14-parallel-merge-sort",
-      "status": "noisy",
-      "median_wall_ms": 4200,
-      "p95_wall_ms": 5100,
-      "delta_pct": 8.2
+      "status": "ok",
+      "median_wall_ms": 38.742879,
+      "p95_wall_ms": 38.742879,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "15-atomic-ring-contention",
+      "status": "ok",
+      "median_wall_ms": 37.293238,
+      "p95_wall_ms": 37.293238,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "16-file-indexer-search",
+      "status": "ok",
+      "median_wall_ms": 6.360814,
+      "p95_wall_ms": 6.360814,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "17-lz77-compress",
+      "status": "ok",
+      "median_wall_ms": 487.512953,
+      "p95_wall_ms": 487.512953,
+      "redacted": true
+    },
+    {
+      "lang": "go",
+      "version": "1.22.12",
+      "program": "18-mini-kv-engine",
+      "status": "ok",
+      "median_wall_ms": 23.571876,
+      "p95_wall_ms": 23.571876,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "01-hello-startup",
+      "status": "ok",
+      "median_wall_ms": 1.771693,
+      "p95_wall_ms": 1.771693,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "02-cli-arg-parser",
+      "status": "ok",
+      "median_wall_ms": 1.447623,
+      "p95_wall_ms": 1.447623,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "03-binary-trees",
+      "status": "ok",
+      "median_wall_ms": 1.625971,
+      "p95_wall_ms": 1.625971,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "04-primes-sieve",
+      "status": "ok",
+      "median_wall_ms": 7.158071,
+      "p95_wall_ms": 7.158071,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "05-nbody",
+      "status": "ok",
+      "median_wall_ms": 42.748011,
+      "p95_wall_ms": 42.748011,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "06-matrix-mul",
+      "status": "ok",
+      "median_wall_ms": 2.92929,
+      "p95_wall_ms": 2.92929,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "07-graph-dijkstra",
+      "status": "ok",
+      "median_wall_ms": 2.444154,
+      "p95_wall_ms": 2.444154,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "08-json-parse-gen",
+      "status": "ok",
+      "median_wall_ms": 1.475508,
+      "p95_wall_ms": 1.475508,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "09-csv-aggregation",
+      "status": "ok",
+      "median_wall_ms": 1.608159,
+      "p95_wall_ms": 1.608159,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 4.035697,
+      "p95_wall_ms": 4.035697,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "11-lru-cache-sim",
+      "status": "ok",
+      "median_wall_ms": 46.720429,
+      "p95_wall_ms": 46.720429,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "12-worker-pool-pipeline",
+      "status": "ok",
+      "median_wall_ms": 16.20365,
+      "p95_wall_ms": 16.20365,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "13-concurrent-http-server",
+      "status": "ok",
+      "median_wall_ms": 69.793858,
+      "p95_wall_ms": 69.793858,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "14-parallel-merge-sort",
+      "status": "ok",
+      "median_wall_ms": 9.266751,
+      "p95_wall_ms": 9.266751,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "15-atomic-ring-contention",
+      "status": "ok",
+      "median_wall_ms": 35.446421,
+      "p95_wall_ms": 35.446421,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "16-file-indexer-search",
+      "status": "ok",
+      "median_wall_ms": 2.150039,
+      "p95_wall_ms": 2.150039,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "17-lz77-compress",
+      "status": "ok",
+      "median_wall_ms": 701.445762,
+      "p95_wall_ms": 701.445762,
+      "redacted": true
+    },
+    {
+      "lang": "rust",
+      "version": "1.96.1",
+      "program": "18-mini-kv-engine",
+      "status": "ok",
+      "median_wall_ms": 4.41832,
+      "p95_wall_ms": 4.41832,
+      "redacted": true
     },
     {
       "lang": "cpp",
-      "version": "gcc:14.4.0",
+      "version": "gcc-13.5.0",
+      "program": "01-hello-startup",
+      "status": "ok",
+      "median_wall_ms": 2.590902,
+      "p95_wall_ms": 2.590902,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "02-cli-arg-parser",
+      "status": "ok",
+      "median_wall_ms": 2.960048,
+      "p95_wall_ms": 2.960048,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "03-binary-trees",
+      "status": "ok",
+      "median_wall_ms": 2.949598,
+      "p95_wall_ms": 2.949598,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "04-primes-sieve",
+      "status": "ok",
+      "median_wall_ms": 22.414528,
+      "p95_wall_ms": 22.414528,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "05-nbody",
+      "status": "ok",
+      "median_wall_ms": 295.774872,
+      "p95_wall_ms": 295.774872,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "06-matrix-mul",
+      "status": "ok",
+      "median_wall_ms": 5.154456,
+      "p95_wall_ms": 5.154456,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "07-graph-dijkstra",
+      "status": "ok",
+      "median_wall_ms": 7.741844,
+      "p95_wall_ms": 7.741844,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "08-json-parse-gen",
+      "status": "ok",
+      "median_wall_ms": 3.29762,
+      "p95_wall_ms": 3.29762,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "09-csv-aggregation",
+      "status": "ok",
+      "median_wall_ms": 2.83219,
+      "p95_wall_ms": 2.83219,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 11.53599,
+      "p95_wall_ms": 11.53599,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "11-lru-cache-sim",
+      "status": "ok",
+      "median_wall_ms": 1009.19034,
+      "p95_wall_ms": 1009.19034,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "12-worker-pool-pipeline",
+      "status": "ok",
+      "median_wall_ms": 5.593453,
+      "p95_wall_ms": 5.593453,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
       "program": "13-concurrent-http-server",
       "status": "ok",
-      "median_wall_ms": 310.5,
-      "p95_wall_ms": 388,
-      "delta_pct": -5.4
+      "median_wall_ms": 523.529838,
+      "p95_wall_ms": 523.529838,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "14-parallel-merge-sort",
+      "status": "ok",
+      "median_wall_ms": 37.710842,
+      "p95_wall_ms": 37.710842,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "15-atomic-ring-contention",
+      "status": "ok",
+      "median_wall_ms": 142.816074,
+      "p95_wall_ms": 142.816074,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "16-file-indexer-search",
+      "status": "ok",
+      "median_wall_ms": 3.868796,
+      "p95_wall_ms": 3.868796,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "17-lz77-compress",
+      "status": "ok",
+      "median_wall_ms": 1213.059028,
+      "p95_wall_ms": 1213.059028,
+      "redacted": true
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc-13.5.0",
+      "program": "18-mini-kv-engine",
+      "status": "ok",
+      "median_wall_ms": 13.321884,
+      "p95_wall_ms": 13.321884,
+      "redacted": true
     },
     {
       "lang": "java",
-      "version": "21.0.13",
+      "version": "temurin-21",
+      "program": "01-hello-startup",
+      "status": "ok",
+      "median_wall_ms": 140.357166,
+      "p95_wall_ms": 140.357166,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "02-cli-arg-parser",
+      "status": "ok",
+      "median_wall_ms": 204.90514,
+      "p95_wall_ms": 204.90514,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "03-binary-trees",
+      "status": "ok",
+      "median_wall_ms": 165.213095,
+      "p95_wall_ms": 165.213095,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "04-primes-sieve",
+      "status": "ok",
+      "median_wall_ms": 264.883165,
+      "p95_wall_ms": 264.883165,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "05-nbody",
+      "status": "ok",
+      "median_wall_ms": 274.684734,
+      "p95_wall_ms": 274.684734,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "06-matrix-mul",
+      "status": "ok",
+      "median_wall_ms": 159.350932,
+      "p95_wall_ms": 159.350932,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "07-graph-dijkstra",
+      "status": "ok",
+      "median_wall_ms": 191.697115,
+      "p95_wall_ms": 191.697115,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "08-json-parse-gen",
+      "status": "ok",
+      "median_wall_ms": 206.626676,
+      "p95_wall_ms": 206.626676,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "09-csv-aggregation",
+      "status": "ok",
+      "median_wall_ms": 306.685655,
+      "p95_wall_ms": 306.685655,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 346.315084,
+      "p95_wall_ms": 346.315084,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
       "program": "11-lru-cache-sim",
       "status": "ok",
-      "median_wall_ms": 1250,
-      "p95_wall_ms": 1402,
-      "delta_pct": 0.6
+      "median_wall_ms": 656.285458,
+      "p95_wall_ms": 656.285458,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "12-worker-pool-pipeline",
+      "status": "ok",
+      "median_wall_ms": 225.812476,
+      "p95_wall_ms": 225.812476,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "13-concurrent-http-server",
+      "status": "ok",
+      "median_wall_ms": 499.975678,
+      "p95_wall_ms": 499.975678,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "14-parallel-merge-sort",
+      "status": "ok",
+      "median_wall_ms": 499.723338,
+      "p95_wall_ms": 499.723338,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "15-atomic-ring-contention",
+      "status": "ok",
+      "median_wall_ms": 330.223121,
+      "p95_wall_ms": 330.223121,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "16-file-indexer-search",
+      "status": "ok",
+      "median_wall_ms": 283.130016,
+      "p95_wall_ms": 283.130016,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "17-lz77-compress",
+      "status": "ok",
+      "median_wall_ms": 841.159404,
+      "p95_wall_ms": 841.159404,
+      "redacted": true
+    },
+    {
+      "lang": "java",
+      "version": "temurin-21",
+      "program": "18-mini-kv-engine",
+      "status": "ok",
+      "median_wall_ms": 460.207533,
+      "p95_wall_ms": 460.207533,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "01-hello-startup",
+      "status": "ok",
+      "median_wall_ms": 69.18375,
+      "p95_wall_ms": 69.18375,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "02-cli-arg-parser",
+      "status": "ok",
+      "median_wall_ms": 61.91664,
+      "p95_wall_ms": 61.91664,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "03-binary-trees",
+      "status": "ok",
+      "median_wall_ms": 80.324113,
+      "p95_wall_ms": 80.324113,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "04-primes-sieve",
+      "status": "ok",
+      "median_wall_ms": 702.148263,
+      "p95_wall_ms": 702.148263,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "05-nbody",
+      "status": "ok",
+      "median_wall_ms": 1435.309918,
+      "p95_wall_ms": 1435.309918,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "06-matrix-mul",
+      "status": "ok",
+      "median_wall_ms": 113.650407,
+      "p95_wall_ms": 113.650407,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "07-graph-dijkstra",
+      "status": "ok",
+      "median_wall_ms": 58.172361,
+      "p95_wall_ms": 58.172361,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "08-json-parse-gen",
+      "status": "ok",
+      "median_wall_ms": 41.400843,
+      "p95_wall_ms": 41.400843,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "09-csv-aggregation",
+      "status": "ok",
+      "median_wall_ms": 57.492908,
+      "p95_wall_ms": 57.492908,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 64.794363,
+      "p95_wall_ms": 64.794363,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "11-lru-cache-sim",
+      "status": "ok",
+      "median_wall_ms": 190.114898,
+      "p95_wall_ms": 190.114898,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "12-worker-pool-pipeline",
+      "status": "ok",
+      "median_wall_ms": 222.965028,
+      "p95_wall_ms": 222.965028,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "13-concurrent-http-server",
+      "status": "ok",
+      "median_wall_ms": 244.923432,
+      "p95_wall_ms": 244.923432,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "14-parallel-merge-sort",
+      "status": "ok",
+      "median_wall_ms": 269.479762,
+      "p95_wall_ms": 269.479762,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "15-atomic-ring-contention",
+      "status": "ok",
+      "median_wall_ms": 624.796986,
+      "p95_wall_ms": 624.796986,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "16-file-indexer-search",
+      "status": "ok",
+      "median_wall_ms": 33.453102,
+      "p95_wall_ms": 33.453102,
+      "redacted": true
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "17-lz77-compress",
+      "status": "ok",
+      "median_wall_ms": 32912.464386,
+      "p95_wall_ms": 32912.464386,
+      "redacted": true
     },
     {
       "lang": "python",
       "version": "3.12.16",
       "program": "18-mini-kv-engine",
       "status": "ok",
-      "median_wall_ms": 2100,
-      "p95_wall_ms": 2450,
-      "delta_pct": 3.1
-    },
-    {
-      "lang": "python",
-      "version": "3.12.16",
-      "program": "17-lz77-compress",
-      "status": "failed",
-      "median_wall_ms": 0
-    },
-    {
-      "lang": "go",
-      "version": "1.28rc1",
-      "program": "06-matrix-mul",
-      "status": "ok",
-      "median_wall_ms": 520,
-      "p95_wall_ms": 580,
+      "median_wall_ms": 40.871771,
+      "p95_wall_ms": 40.871771,
+      "delta_pct": -98.05372519047619,
+      "ci_low_pct": -100.05372519047619,
+      "ci_high_pct": -96.05372519047619,
       "redacted": true
     }
   ],
@@ -109,7 +830,7 @@
   },
   "build": {
     "branch": "main",
-    "ref": "localtest",
+    "ref": "1172c063f03c55486679da928976dbb61892fede",
     "is_main": true
   }
 }

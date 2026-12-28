@@ -10,6 +10,7 @@ Polyglot performance harness for comparing implementations of the same workloads
 4. **Verify** — Programs print a `RESULT` line; the harness checks `programs/<id>/golden/verify/` expectations (exact/hash/numeric tolerance).
 5. **Measure** — `bench-timer` wraps child processes with `CLOCK_MONOTONIC` wall time and `wait4` rusage; the sampler interleaves rounds and applies bootstrap CIs in `compare` / `full`.
 6. **Report** — `bench-runner report` writes `results/<manifest>/report.json` and updates `site/data/report.json`, including deltas against the previous published report.
+7. **Site** — `bench-runner site` publishes `site/data/report.json`. Pushes to `main` deploy GitHub Pages via `.github/workflows/pages.yml`. Run the same workflow manually on a branch to refresh the report and populate **Differences from latest main** (baseline = `origin/main:site/data/report.json`); branch builds upload a `site-<branch>` artifact only.
 
 ## Quick start
 

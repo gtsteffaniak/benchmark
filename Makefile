@@ -18,7 +18,7 @@ ifneq ($(PROG),)
 RUNNER_FLAGS += --prog $(PROG)
 endif
 
-.PHONY: doctor plan pull-images fixtures verify bench bench-final compare resume report serve clean test vet watchdog build-tools
+.PHONY: doctor plan pull-images fixtures verify bench bench-final compare resume report site serve clean test vet watchdog build-tools
 
 doctor:
 	$(GO) run ./cmd/bench-runner doctor
