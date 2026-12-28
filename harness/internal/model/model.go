@@ -9,15 +9,41 @@ const (
 )
 
 type Manifest struct {
-	Schema    string          `json:"schema"`
-	ID        string          `json:"id"`
-	CreatedAt time.Time       `json:"created_at"`
-	RepoRoot  string          `json:"repo_root"`
-	Profile   string          `json:"profile"`
-	Git       GitInfo         `json:"git"`
-	Matrix    []MatrixCell    `json:"matrix"`
-	Paths     ManifestPaths   `json:"paths,omitempty"`
-	Reason    string          `json:"reason,omitempty"`
+	Schema      string            `json:"schema"`
+	ID          string            `json:"id"`
+	CreatedAt   time.Time         `json:"created_at"`
+	FinishedAt  time.Time         `json:"finished_at,omitempty"`
+	RepoRoot    string            `json:"repo_root"`
+	Profile     string            `json:"profile"`
+	Git         GitInfo           `json:"git"`
+	Matrix      []MatrixCell      `json:"matrix"`
+	Paths       ManifestPaths     `json:"paths,omitempty"`
+	Reason      string            `json:"reason,omitempty"`
+	Host        *HostEnvironment  `json:"host,omitempty"`
+	Protocol    *RunProtocol      `json:"protocol,omitempty"`
+}
+
+// HostEnvironment is captured when a run finishes (see hostinfo package).
+type HostEnvironment struct {
+	CPUModel           string  `json:"cpu_model,omitempty"`
+	CPUCores           int     `json:"cpu_cores,omitempty"`
+	RAMGiB             float64 `json:"ram_gib,omitempty"`
+	OS                 string  `json:"os,omitempty"`
+	Kernel             string  `json:"kernel,omitempty"`
+	ContainerCPUs      int     `json:"container_cpus,omitempty"`
+	ContainerMemoryGiB float64 `json:"container_memory_gib,omitempty"`
+	NetworkIsolated    bool    `json:"network_isolated,omitempty"`
+}
+
+// RunProtocol records harness sampling / isolation settings for the manifest profile.
+type RunProtocol struct {
+	SamplesPerTrial int  `json:"samples_per_trial,omitempty"`
+	Trials          int  `json:"trials,omitempty"`
+	Rounds          int  `json:"rounds,omitempty"`
+	WarmupRounds    int  `json:"warmup_rounds,omitempty"`
+	Interleave      bool `json:"interleave,omitempty"`
+	DeterminismOK   bool `json:"determinism_ok,omitempty"`
+	Driver          string `json:"driver,omitempty"`
 }
 
 type GitInfo struct {
@@ -58,9 +84,12 @@ type Trial struct {
 }
 
 type Timing struct {
-	WallNS []int64 `json:"wall_ns"`
-	UserNS []int64 `json:"user_ns,omitempty"`
-	SysNS  []int64 `json:"sys_ns,omitempty"`
+	WallNS        []int64 `json:"wall_ns"`
+	UserNS        []int64 `json:"user_ns,omitempty"`
+	SysNS         []int64 `json:"sys_ns,omitempty"`
+	StartupWallNS  int64 `json:"startup_wall_ns,omitempty"`
+	BuildWallNS    int64 `json:"build_wall_ns,omitempty"`
+	ArtifactBytes  int64 `json:"artifact_bytes,omitempty"`
 }
 
 type Verify struct {
@@ -85,8 +114,12 @@ type Report struct {
 	Summary          ReportSummary   `json:"summary"`
 	Rows             []ReportRow     `json:"rows"`
 	Redaction        *Redaction      `json:"redaction,omitempty"`
-	Build            *BuildProv      `json:"build,omitempty"`
-	ComparisonToMain *MainComparison `json:"comparison_to_main,omitempty"`
+	Build            *BuildProv        `json:"build,omitempty"`
+	ComparisonToMain *MainComparison   `json:"comparison_to_main,omitempty"`
+	Host             *HostEnvironment  `json:"host,omitempty"`
+	Protocol         *RunProtocol      `json:"protocol,omitempty"`
+	Programs         []ReportProgram   `json:"programs,omitempty"`
+	Toolchains       []ReportToolchain `json:"toolchains,omitempty"`
 }
 
 // BuildProv records which git ref produced this published report.
@@ -124,24 +157,62 @@ type MainComparisonRow struct {
 }
 
 type ReportSummary struct {
-	Trials            int     `json:"trials"`
-	Passed            int     `json:"passed"`
-	Failed            int     `json:"failed"`
-	Noisy             int     `json:"noisy,omitempty"`
-	ControlDriftRatio float64 `json:"control_drift_ratio,omitempty"`
+	Trials              int     `json:"trials"`
+	Passed              int     `json:"passed"`
+	Failed              int     `json:"failed"`
+	Noisy               int     `json:"noisy,omitempty"`
+	ControlDriftRatio   float64 `json:"control_drift_ratio,omitempty"`
+	CellsRun            int     `json:"cells_run,omitempty"`
+	Workloads           int     `json:"workloads,omitempty"`
+	ToolchainsMeasured  int     `json:"toolchains_measured,omitempty"`
+	ToolchainsPlanned   int     `json:"toolchains_planned,omitempty"`
+	ElapsedSec          float64 `json:"elapsed_sec,omitempty"`
+	RunStartedAt        time.Time `json:"run_started_at,omitempty"`
+	RunFinishedAt       time.Time `json:"run_finished_at,omitempty"`
+	DeterminismOK       bool      `json:"determinism_ok,omitempty"`
+	GitCommit           string    `json:"git_commit,omitempty"`
+}
+
+type ReportProgram struct {
+	ID       string `json:"id"`
+	Category string `json:"category"`
+	Tier     int    `json:"tier,omitempty"`
+}
+
+type ReportToolchain struct {
+	Lang         string `json:"lang"`
+	VersionID    string `json:"version_id"`
+	DisplayLabel string `json:"display_label"`
+	MajorOrder   int    `json:"major_order"`
+	Measured     bool   `json:"measured"`
+	VerifyPin    bool   `json:"verify_pin,omitempty"`
+	Preview      bool   `json:"preview,omitempty"`
+	ExactVersion string `json:"exact_version,omitempty"`
 }
 
 type ReportRow struct {
-	Lang          string  `json:"lang"`
-	Version       string  `json:"version"`
-	Program       string  `json:"program"`
-	Status        string  `json:"status"`
-	MedianWallMS  float64 `json:"median_wall_ms"`
-	P95WallMS     float64 `json:"p95_wall_ms,omitempty"`
-	DeltaPct      float64 `json:"delta_pct,omitempty"`
-	CILowPct      float64 `json:"ci_low_pct,omitempty"`
-	CIHighPct     float64 `json:"ci_high_pct,omitempty"`
-	Redacted      bool    `json:"redacted,omitempty"`
+	Lang            string  `json:"lang"`
+	Version         string  `json:"version"`
+	VersionLabel    string  `json:"version_label,omitempty"`
+	Program         string  `json:"program"`
+	Category        string  `json:"category,omitempty"`
+	Status          string  `json:"status"`
+	MedianWallMS    float64 `json:"median_wall_ms"`
+	P95WallMS       float64 `json:"p95_wall_ms,omitempty"`
+	WarmWallMS      float64 `json:"warm_wall_ms,omitempty"`
+	StartupMS       float64 `json:"startup_ms,omitempty"`
+	MedianUserMS    float64 `json:"median_user_ms,omitempty"`
+	MedianSysMS     float64 `json:"median_sys_ms,omitempty"`
+	CPUPct          float64 `json:"cpu_pct,omitempty"`
+	BuildDevMS      float64 `json:"build_dev_ms,omitempty"`
+	ArtifactDevKB   float64 `json:"artifact_dev_kb,omitempty"`
+	ArtifactRelKB   float64 `json:"artifact_rel_kb,omitempty"`
+	TrialCount      int     `json:"trial_count,omitempty"`
+	Deterministic   bool    `json:"deterministic,omitempty"`
+	DeltaPct        float64 `json:"delta_pct,omitempty"`
+	CILowPct        float64 `json:"ci_low_pct,omitempty"`
+	CIHighPct       float64 `json:"ci_high_pct,omitempty"`
+	Redacted        bool    `json:"redacted,omitempty"`
 }
 
 type Redaction struct {

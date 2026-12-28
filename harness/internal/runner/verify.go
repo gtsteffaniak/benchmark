@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os"
-	"os/exec"
 	"strings"
 	"time"
 
@@ -49,24 +47,37 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 		ProgramID: opts.Cell.Program,
 		WorkUnits: opts.Prog.WorkUnits,
 	}
+	buildStart := time.Now()
 	built, err := ad.Build(ctx, req)
+	buildNS := time.Since(buildStart).Nanoseconds()
 	if err != nil {
 		trial.Error = err.Error()
 		return trial, nil
 	}
+	trial.Timing.BuildWallNS = buildNS
+	trial.Timing.ArtifactBytes = adapters.ArtifactSize(req.RepoRoot, opts.Cell.Lang, opts.Ver.ID, opts.Cell.Program, built)
+
 	args := ad.LaunchArgs(req, built)
 	progDir := adapters.ProgramDir(opts.RepoRoot, opts.Cell.Lang, opts.Cell.Program)
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
-	cmd.Dir = progDir
-	cmd.Env = append(os.Environ(), "BENCH_WORKLOAD=", "PYTHONDONTWRITEBYTECODE=1")
+
+	var pr procResult
 	if opts.Cell.Lang == "java" {
-		cmd = exec.CommandContext(ctx, "java", args...)
-		cmd.Dir = progDir
+		pr = runJava(ctx, progDir, built, []string{"Main", "--mode=verify"}, false)
+		trial.Timing.StartupWallNS = pr.WallNS
+		if opts.Cell.Program == "01-hello-startup" {
+			// Already captured.
+		}
+	} else {
+		pr = runProc(ctx, progDir, args, false)
 	}
-	start := time.Now()
-	out, runErr := cmd.CombinedOutput()
-	trial.Timing.WallNS = []int64{time.Since(start).Nanoseconds()}
+	out := pr.Stdout
+	runErr := pr.Err
+
+	trial.Timing.WallNS = []int64{pr.WallNS}
+	trial.Timing.UserNS = []int64{pr.UserNS}
+	trial.Timing.SysNS = []int64{pr.SysNS}
 	trial.RecordedAt = time.Now().UTC()
+
 	if runErr != nil {
 		trial.Error = fmt.Sprintf("%v: %s", runErr, strings.TrimSpace(string(out)))
 		return trial, nil

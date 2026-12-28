@@ -13,6 +13,7 @@ import (
 	"github.com/gtsteffaniak/benchmark/harness/internal/admission"
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 	"github.com/gtsteffaniak/benchmark/harness/internal/docker"
+	"github.com/gtsteffaniak/benchmark/harness/internal/hostinfo"
 	"github.com/gtsteffaniak/benchmark/harness/internal/model"
 	"github.com/gtsteffaniak/benchmark/harness/internal/planner"
 	"github.com/gtsteffaniak/benchmark/harness/internal/report"
@@ -347,6 +348,23 @@ func runBench(repoRoot, mode string, opts planner.Options, verifyOnly bool) erro
 			return err
 		}
 	}
+	plan.Manifest.FinishedAt = time.Now().UTC()
+	hostSnap := hostinfo.Collect()
+	plan.Manifest.Host = &model.HostEnvironment{
+		CPUModel:           hostSnap.CPUModel,
+		CPUCores:           hostSnap.CPUCores,
+		RAMGiB:             hostSnap.RAMGiB,
+		OS:                 hostSnap.OS,
+		Kernel:             hostSnap.Kernel,
+		ContainerCPUs:      hostSnap.ContainerCPUs,
+		ContainerMemoryGiB: hostSnap.ContainerMemoryGiB,
+		NetworkIsolated:    hostSnap.NetworkIsolated,
+	}
+	plan.Manifest.Protocol = &model.RunProtocol{
+		DeterminismOK: failN == 0,
+		Driver:        "native",
+	}
+	_ = storage.WriteJSONAtomic(storage.ManifestPath(resDir, plan.Manifest.ID), plan.Manifest)
 	_ = storage.WriteBundleMarker(storage.BundleDir(resDir, plan.Manifest.ID), plan.Manifest)
 	fmt.Printf("manifest %s matrix=%d profile=%s verify_ok=%d verify_failed=%d\n",
 		plan.Manifest.ID, len(plan.Manifest.Matrix), plan.Manifest.Profile, okN, failN)
@@ -401,12 +419,16 @@ func runReport(repoRoot string, profile string) error {
 			prev = &pr
 		}
 	}
+	toolchains, _ := config.LoadToolchains(repoRoot)
+	programs, _ := config.LoadPrograms(repoRoot)
 	rep := report.Generate(report.Options{
 		Manifest:   manifest,
 		Profile:    prof,
 		Trials:     trials,
 		PrevReport: prev,
 		RedactHost: true,
+		Toolchains: toolchains,
+		Programs:   programs,
 	})
 	if err := storage.WriteJSONAtomic(storage.ReportPath(resDir, id), rep); err != nil {
 		return err

@@ -28,7 +28,7 @@ func (a *JavaAdapter) Build(ctx context.Context, req LaunchRequest) (string, err
 	if _, err := os.Stat(filepath.Join(dir, "Main.java")); err != nil {
 		return "", fmt.Errorf("missing %s: %w", dir, err)
 	}
-	if err := localJavaBuild(ctx, dir, classDir); err != nil {
+	if err := localJavaBuild(ctx, req.RepoRoot, dir, classDir); err != nil {
 		return "", err
 	}
 	return classDir, nil

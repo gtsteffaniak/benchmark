@@ -72,10 +72,14 @@ func localCppBuild(ctx context.Context, dir, bin, cxx string) error {
 	return runCmd(ctx, dir, nil, cxx, "-std=c++20", "-O0", "-o", bin, src)
 }
 
-func localJavaBuild(ctx context.Context, dir, classDir string) error {
+func localJavaBuild(ctx context.Context, repoRoot, dir, classDir string) error {
 	if err := os.MkdirAll(classDir, 0o755); err != nil {
 		return err
 	}
 	src := filepath.Join(dir, "Main.java")
+	harness := filepath.Join(repoRoot, "harness", "support", "java", "BenchHarness.java")
+	if _, err := os.Stat(harness); err == nil {
+		return runCmd(ctx, dir, nil, "javac", "-d", classDir, harness, src)
+	}
 	return runCmd(ctx, dir, nil, "javac", "-d", classDir, src)
 }
