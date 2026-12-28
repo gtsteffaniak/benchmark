@@ -1,6 +1,7 @@
 .fixtures/
 .scratch/
 results/
+*.class
 
 # Keep published report data versioned
 !site/data/
