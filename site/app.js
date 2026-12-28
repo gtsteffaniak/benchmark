@@ -4,6 +4,8 @@
   const L = typeof BenchmarkLabels !== "undefined" ? BenchmarkLabels : {};
   const BI = typeof BenchmarkInsights !== "undefined" ? BenchmarkInsights : {};
 
+  const languageName = (lang) => ({ cpp: "C++", go: "Go", rust: "Rust", java: "Java", python: "Python" })[lang] || lang;
+
   const VIEWS = ["overview", "tables", "graphs", "versions", "trends", "matrix"];
 
   const METRICS = [
@@ -103,11 +105,19 @@
     state.charts = [];
   }
 
+  if (typeof Chart !== "undefined") {
+    const theme = getComputedStyle(document.documentElement);
+    Chart.defaults.color = theme.getPropertyValue("--muted").trim();
+    Chart.defaults.borderColor = theme.getPropertyValue("--border").trim();
+    Chart.defaults.font.family = theme.fontFamily;
+    Chart.defaults.datasets.bar.maxBarThickness = 56;
+  }
+
   function chartBaseOptions(extra) {
     const opts = {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#8b9cb3", boxWidth: 12 } } },
+      plugins: { legend: { labels: { boxWidth: 12 } } },
     };
     if (extra) Object.assign(opts, extra);
     return opts;
@@ -259,9 +269,12 @@
     const hash = location.hash.replace(/^#/, "");
     const params = new URLSearchParams(hash);
     const v = params.get("view");
-    if (v && VIEWS.includes(v)) state.view = v;
+    state.view = VIEWS.includes(v) ? v : "overview";
     state.tables.category = params.get("cat") || "";
     state.tables.query = params.get("q") || "";
+    state.tables.langsTouched = false;
+    state.tables.langs.clear();
+    state.versions = {};
     const langs = params.get("langs");
     if (langs !== null) {
       state.tables.langs = new Set(langs.split(",").filter(Boolean));
@@ -307,7 +320,11 @@
       if (ser) params.set("vers", ser);
     }
     const s = params.toString();
-    location.hash = s ? s : "";
+    if (document.activeElement?.id === "tbl-q") {
+      history.replaceState(null, "", s ? `#${s}` : location.pathname + location.search);
+    } else {
+      history.pushState(null, "", s ? `#${s}` : location.pathname + location.search);
+    }
   }
 
   function setView(name) {
@@ -392,14 +409,17 @@
 
   function versionPickerUI() {
     const report = state.report;
-    const catalog = toolchainCatalog(report);
+    const catalog = measuredToolchains(report);
     const langs = [...new Set(catalog.map((t) => t.lang))].sort();
-    const wrap = el("div", { className: "filter-bar version-toolbar" });
-    wrap.appendChild(el("span", { className: "toolbar-title muted", text: "Toolchain versions" }));
+    const wrap = el("details", { className: "version-toolbar" });
+    wrap.open = state.versionsOpen || false;
+    wrap.ontoggle = () => { if (wrap.isConnected) state.versionsOpen = wrap.open; };
+    const selected = catalog.filter((t) => versionIsSelected(t.lang, t.version_id)).length;
+    wrap.appendChild(el("summary", { text: `Versions · ${selected} of ${catalog.length} selected` }));
     for (const lang of langs) {
       const row = el("div", { className: "version-lang-row" });
       row.appendChild(
-        el("span", { className: "version-lang-label", text: lang, style: `color:${L.langColor ? L.langColor(lang) : ""}` }),
+        el("span", { className: "version-lang-label", text: languageName(lang), style: `color:${L.langColor ? L.langColor(lang) : ""}` }),
       );
       const pills = el("div", { className: "version-pills" });
       for (const t of measuredToolchains(report).filter((x) => x.lang === lang)) {
@@ -449,25 +469,17 @@
     const rate = passRate(s);
     const cards = [
       {
-        label: "Tests",
-        value: rate != null ? `${rate.toFixed(1)}% pass` : "—",
-        sub: s.trials != null ? `${s.passed ?? "—"} / ${s.trials} trials` : null,
+        label: "Pass rate",
+        value: rate != null ? `${rate.toFixed(1)}%` : "—",
+        sub: s.trials != null ? `${s.passed ?? "—"} of ${s.trials} trials passed` : null,
       },
       {
-        label: "Coverage",
-        value: `${cov.workloads}×${cov.measured}`,
-        sub: `${cov.measured} toolchains · ${cov.cells} results`,
+        label: "Toolchains",
+        value: s.toolchains_planned ? `${cov.measured} / ${s.toolchains_planned}` : cov.measured,
+        sub: `${measuredLangs(report).length} languages measured`,
       },
-      {
-        label: "Elapsed",
-        value: formatElapsed(s.elapsed_sec),
-        sub: `Manifest ${String(report.manifest_id || "").slice(0, 28)}`,
-      },
-      {
-        label: "Started",
-        value: formatTime(s.run_started_at),
-        sub: s.run_finished_at ? `Finished ${formatTime(s.run_finished_at)}` : null,
-      },
+      { label: "Workloads", value: cov.workloads, sub: `${cov.cells} results` },
+      { label: "Elapsed time", value: formatElapsed(s.elapsed_sec), sub: `Commit ${gitCommitShort(report)}` },
     ];
 
     const wrap = el("section", { className: "run-summary", "aria-label": "Run summary" });
@@ -486,8 +498,8 @@
 
     const host = report.host;
     const redacted = report.redaction?.host;
-    if (host || redacted) {
-      const hostPanel = el("section", { className: "panel" }, el("h2", { text: "Machine & protocol" }));
+    if (host || redacted || report.protocol) {
+      const hostPanel = el("details", { className: "panel machine" }, el("summary", { text: "Machine & protocol" }));
       const grid = el("div", { className: "host-cards" });
       if (redacted && !host) {
         grid.appendChild(
@@ -534,6 +546,7 @@
         );
       }
       hostPanel.appendChild(grid);
+      hostPanel.appendChild(el("p", { className: "hint", text: `Manifest ${report.manifest_id} · Started ${formatTime(s.run_started_at)} · Finished ${formatTime(s.run_finished_at)}` }));
       return [wrap, hostPanel];
     }
     return [wrap];
@@ -564,7 +577,7 @@
       card.style.borderLeftColor = color;
       card.appendChild(el("p", { className: "label muted", text: "Fastest runtime" }));
       card.appendChild(
-        el("p", { className: "value" }, el("span", { className: "winner-lang", text: lang, style: `color:${color}` }), ` · ${count} programs`),
+        el("p", { className: "value" }, el("span", { className: "winner-lang", text: languageName(lang), style: `color:${color}` }), ` · ${count} programs`),
       );
       grid.appendChild(card);
     }
@@ -739,7 +752,7 @@
     const metricId = title.toLowerCase().includes("build") ? "build_dev_ms" : null;
     const avgs = BI.avgByLang ? BI.avgByLang(rows, pick, metricId) : new Map();
     let langs = [...avgs.keys()];
-    const labels0 = langs.map((l) => l);
+    const labels0 = langs.map(languageName);
     const data0 = langs.map((l) => avgs.get(l));
     const colors0 = langs.map((l) => (L.langColor ? L.langColor(l) : "#94a3b8"));
     const sorted = sortBarSeries(labels0, data0, colors0, true);
@@ -768,28 +781,22 @@
   }
 
   function renderOverview(main) {
-    for (const part of renderRunSummary()) main.appendChild(part);
+    const [summary, machine] = renderRunSummary();
+    main.appendChild(summary);
     main.appendChild(filtersToolbar());
-    const pickRt = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
-    main.appendChild(langAvgChart("Average run time by language", "milliseconds", pickRt));
-    main.appendChild(
-      langAvgChart(
-        "Average dev build time by language",
-        "milliseconds",
-        (r) => (r.lang === "python" ? null : r.build_dev_ms),
-        "Fresh compile per program (verify clears cached binaries). Python has no compile step.",
-      ),
+    const charts = el("div", { className: "overview-charts" });
+    main.appendChild(charts);
+    charts.append(
+      langAvgChart("Average run time", "ms", L.runtimeMs, "Warm time across selected workloads and versions."),
+      langAvgChart("Average build time", "ms", (r) => r.lang === "python" ? null : r.build_dev_ms,
+        "Fresh builds only. Python has no compile step."),
+      langAvgChart("Average artifact size", "KiB", (r) => r.artifact_dev_kb,
+        "Native binaries, Java class files or Python source. Excludes shared libraries."),
+      langAvgChart("Average startup time", "ms", (r) => r.startup_ms ?? (r.program === "01-hello-startup" ? r.median_wall_ms : null),
+        "Reported startup time or the hello workload when unavailable."),
+      langAvgChart("Average CPU use", "%", (r) => r.cpu_pct, "User and system CPU time as a share of elapsed time."),
     );
-    main.appendChild(
-      langAvgChart(
-        "Average artifact size by language",
-        "KiB",
-        (r) => r.artifact_dev_kb,
-        "Go/Rust/C++: native binary on disk. Java: .class files. Python: main.py source. C++ binaries are dynamically linked (libc not counted).",
-      ),
-    );
-    main.appendChild(langAvgChart("Average start time by language", "milliseconds", (r) => r.startup_ms ?? (r.program === "01-hello-startup" ? r.median_wall_ms : null)));
-    main.appendChild(langAvgChart("Average CPU use by language", "percent", (r) => r.cpu_pct));
+    if (machine) main.appendChild(machine);
     const cmp = renderKeyDifferences(state.report);
     if (cmp) main.appendChild(cmp);
   }
@@ -803,13 +810,13 @@
     const report = state.report;
     const langs = measuredLangs(report);
     const pills = el("div", { className: "lang-pills" });
-    pills.appendChild(el("span", { className: "muted", text: "Languages:" }));
+    pills.appendChild(el("span", { className: "muted", text: "Languages" }));
     for (const lang of langs) {
       const on = langIsOn(report, lang);
       const btn = el("button", {
         type: "button",
         className: `pill${on ? " active" : ""}`,
-        text: lang,
+        text: languageName(lang),
         "aria-pressed": on ? "true" : "false",
         style: `color:${L.langColor ? L.langColor(lang) : ""}`,
       });
@@ -850,9 +857,13 @@
 
     const search = el("input", { type: "search", id: "tbl-q", placeholder: "Program…", value: state.tables.query });
     search.addEventListener("input", () => {
+      const cursor = search.selectionStart;
       state.tables.query = search.value;
       writeStateToUrl();
       render();
+      const next = document.getElementById("tbl-q");
+      next.focus({ preventScroll: true });
+      next.setSelectionRange(cursor, cursor);
     });
 
     return el("div", { className: "filter-bar" }, el("label", {}, "Category", catSel), el("label", {}, "Search", search));
@@ -864,7 +875,14 @@
   }
 
   function filtersToolbar() {
-    return el("div", { className: "filter-stack" }, versionPickerUI(), langPickerUI());
+    const singleLanguage = state.view === "versions" || state.view === "trends";
+    return el("div", { className: "filter-stack" }, singleLanguage ? null : langPickerUI(), versionPickerUI());
+  }
+
+  function filteredPrograms(report) {
+    const query = state.tables.query.toLowerCase();
+    return programCatalog(report).filter((p) =>
+      (!state.tables.category || p.category === state.tables.category) && p.id.toLowerCase().includes(query));
   }
 
   function renderTables(main) {
@@ -872,13 +890,9 @@
     main.appendChild(filtersToolbar());
     main.appendChild(tableFilterControls());
 
-    const programs = programCatalog(report).filter((p) => {
-      if (state.tables.category && p.category !== state.tables.category) return false;
-      if (state.tables.query && !p.id.toLowerCase().includes(state.tables.query.toLowerCase())) return false;
-      return true;
-    });
+    const programs = filteredPrograms(report);
 
-    const toolchains = visibleToolchains(report).filter((t) => langVisible(t.lang));
+    const toolchains = visibleToolchains(report);
     const lookup = rowLookup(report);
 
     const table = el("table");
@@ -935,7 +949,7 @@
           {},
           el("td", { className: "sticky", text: p.id }),
           el("td", { text: L.categoryLabel ? L.categoryLabel(p.category || r?.category) : escapeCell(p.category) }),
-          el("td", { text: tc.lang }),
+          el("td", { text: languageName(tc.lang) }),
           el("td", { text: label, title: tc.version_id }),
           el("td", { text: r ? numericOrDash(r.warm_wall_ms ?? L.runtimeMs?.(r), 2) : "—" }),
           el("td", { text: r ? numericOrDash(r.median_wall_ms, 2) : "—" }),
@@ -1111,7 +1125,7 @@
 
     const langSel = styledSelect(
       { id: "vclang" },
-      langs.map((l) => ({ value: l, label: l, selected: l === lang })),
+      langs.map((l) => ({ value: l, label: languageName(l), selected: l === lang })),
       (value) => {
         state.versionCompareLang = value;
         writeStateToUrl();
@@ -1189,7 +1203,7 @@
     table.appendChild(tbody);
 
     const canvas = el("canvas", {});
-    panel.appendChild(el("h3", { className: "panel-subhead", text: `${lang} — run time by version` }));
+    panel.appendChild(el("h3", { className: "panel-subhead", text: `${languageName(lang)} — run time by version` }));
     panel.appendChild(el("div", { className: "chart-box tall" }, canvas));
     panel.appendChild(el("div", { className: "table-wrap" }, table));
     main.appendChild(panel);
@@ -1221,7 +1235,7 @@
     state.trendsLang = lang;
     const langSel = styledSelect(
       { id: "tlang" },
-      langs.map((l) => ({ value: l, label: l, selected: l === lang })),
+      langs.map((l) => ({ value: l, label: languageName(l), selected: l === lang })),
       (value) => {
         state.trendsLang = value;
         writeStateToUrl();
@@ -1245,7 +1259,7 @@
     const visible = vers.filter((t) => versionIsSelected(lang, t.version_id));
     const pick = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
     const canvas = el("canvas", {});
-    panel.appendChild(el("h3", { className: "panel-subhead", text: `Average run time — ${lang}` }));
+    panel.appendChild(el("h3", { className: "panel-subhead", text: `Average run time — ${languageName(lang)}` }));
     panel.appendChild(el("div", { className: "chart-box tall" }, canvas));
     main.appendChild(panel);
 
@@ -1284,7 +1298,7 @@
   function renderMatrix(main) {
     const report = state.report;
     main.appendChild(filtersToolbar());
-    const programs = programCatalog(report);
+    const programs = filteredPrograms(report);
     const toolchains = visibleToolchains(report);
     const pick = L.runtimeMs || ((r) => r.median_wall_ms);
     const lookup = rowLookup(report);
@@ -1478,8 +1492,7 @@
     if (!sub || !state.report) return;
     const s = state.report.summary || {};
     const bits = [
-      `Manifest ${state.report.manifest_id}`,
-      `profile ${state.report.profile}`,
+      `${state.report.profile} run`,
       s.run_started_at ? formatTime(s.run_started_at) : state.report.generated_at,
     ];
     sub.textContent = bits.join(" · ");
@@ -1504,7 +1517,7 @@
     });
 
     document.addEventListener("keydown", (ev) => {
-      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.target.matches("input, select, textarea") || ev.altKey || ev.ctrlKey || ev.metaKey) return;
       const idx = VIEWS.indexOf(state.view);
       if (ev.key === "ArrowRight" || ev.key === "]") {
         setView(VIEWS[(idx + 1) % VIEWS.length]);

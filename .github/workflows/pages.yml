@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   site:
     runs-on: ubuntu-latest
@@ -32,6 +28,13 @@ jobs:
           else
             echo "is_main=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verify every configured version and generate the report
+        if: steps.meta.outputs.is_main == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-yaml
+          CGO_ENABLED=0 go -C harness build -o ../bin/bench-runner ./cmd/bench-runner
+          /usr/bin/python3 harness/scripts/pages_matrix.py
       - name: Stamp main site report
         if: steps.meta.outputs.is_main == 'true'
         run: go -C harness run ./cmd/bench-runner site --main --branch main --ref "${{ github.sha }}"
@@ -51,9 +54,13 @@ jobs:
 
   deploy:
     needs: site
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     if: needs.site.outputs.is_main == 'true'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -68,5 +75,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - name: Check for a newer main commit
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
       - id: deployment
+        if: steps.latest.outputs.head == github.sha
         uses: actions/deploy-pages@v4
