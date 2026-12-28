@@ -2,7 +2,7 @@
 
 # Polyglot Benchmark
 
-Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ (GCC)**, **Java**, and **Python** across **33** pinned toolchain versions and **18** symmetrical workloads—measured in isolated runs with Docker toolchain images, cgroup-aware reporting, and a single-host admission lock.
+Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ (GCC)**, **Java**, and **Python** across **33** pinned toolchain versions and **20** symmetrical workloads—measured in isolated runs with Docker toolchain images, cgroup-aware reporting, and a single-host admission lock.
 
 [![verify](https://github.com/gtsteffaniak/benchmark/actions/workflows/verify.yml/badge.svg)](https://github.com/gtsteffaniak/benchmark/actions/workflows/verify.yml)
 [![pages](https://github.com/gtsteffaniak/benchmark/actions/workflows/pages.yml/badge.svg)](https://github.com/gtsteffaniak/benchmark/actions/workflows/pages.yml)
@@ -24,7 +24,7 @@ Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ 
 
 > [!TIP]
 > **[📊 View the live benchmark report →](https://gtsteffaniak.github.io/benchmark/)**
-> Interactive charts, sortable tables, and per-version comparisons—rebuilt across all 33 toolchains × 18 workloads on every push to `main`.
+> Interactive charts, sortable tables, and per-version comparisons—rebuilt across all 33 toolchains × 20 workloads on every push to `main`.
 
 The Pages workflow builds the runner once and starts one preparation job per language from [the toolchain inventory](config/toolchains.yaml). Each job compiles the workloads for its versions and packages the binaries, build measurements and runtime dependencies. Java and Python retain their pinned runtime images. Native programs carry the shared libraries from their compiler images.
 
@@ -91,7 +91,7 @@ Benchmark hosts are provisioned for repeatable runs (see [`ops/host-provisioning
 
 ## Workloads
 
-**18** symmetrical programs in [`config/programs.yaml`](config/programs.yaml)—each implemented under `programs/<id>/{go,rust,cpp,java,python}/` with shared fixtures and golden output.
+**20** symmetrical programs in [`config/programs.yaml`](config/programs.yaml)—each implemented under `programs/<id>/{go,rust,cpp,java,python}/` with shared fixtures and golden output.
 
 | ID | Category | Description |
 |---|---|---|
@@ -113,6 +113,8 @@ Benchmark hosts are provisioned for repeatable runs (see [`ops/host-provisioning
 | `16-file-indexer-search` | io | Index corpus files and rank search queries |
 | `17-lz77-compress` | io | LZ77 round-trip with CRC32 validation |
 | `18-mini-kv-engine` | storage | Deterministic KV WAL replay with compaction |
+| `19-complex-json` | parse | Multi-document JSON/JSONL ingest, transform, aggregate, round-trip write |
+| `20-full-finale` | finale | Multi-module job service running kernels `01`–`19` on a worker pool |
 
 ## Quick start
 

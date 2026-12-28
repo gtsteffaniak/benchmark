@@ -11,6 +11,9 @@ func ArtifactSize(repoRoot, lang, verID, progID, built string) int64 {
 	case "java":
 		return dirSize(built)
 	case "python":
+		if st, err := os.Stat(built); err == nil && st.IsDir() {
+			return dirSize(built)
+		}
 		if st, err := os.Stat(built); err == nil {
 			return st.Size()
 		}

@@ -1,0 +1,2 @@
+{"id":"s1","category":"io","active":true,"value":100,"tags":["gamma"],"meta":{"src":"jsonl"},"score":2.75}
+{"id":"s2","category":"net","active":true,"value":3,"tags":["delta"],"meta":{"zone":"west"},"score":1.125}

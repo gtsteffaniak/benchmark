@@ -1,0 +1,13 @@
+version: 1
+program: 19-complex-json
+description: Parse nested JSON plus JSONL, validate, transform, aggregate, round-trip write.
+
+result_line: "RESULT version={version} program={program} mode={mode} docs={docs} groups={groups} roundtrip={roundtrip} checksum={checksum}"
+
+defaults:
+  verify: {}
+  bench: {}
+
+fixtures:
+  verify: fixtures
+  bench: fixtures

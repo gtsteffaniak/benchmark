@@ -26,8 +26,8 @@ func TestLoadRepoConfigs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(programs.Programs) != 18 {
-		t.Fatalf("programs = %d, want 18", len(programs.Programs))
+	if len(programs.Programs) != 20 {
+		t.Fatalf("programs = %d, want 20", len(programs.Programs))
 	}
 	profiles, err := config.LoadProfiles(root)
 	if err != nil {

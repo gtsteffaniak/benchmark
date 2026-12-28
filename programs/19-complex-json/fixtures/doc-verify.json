@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "records": [
+    {
+      "id": "r1",
+      "category": "net",
+      "active": true,
+      "value": 42,
+      "tags": ["alpha", "beta"],
+      "meta": {"zone": "east", "tier": 2},
+      "score": 3.25
+    },
+    {
+      "id": "r2",
+      "category": "net",
+      "active": false,
+      "value": 10,
+      "tags": [],
+      "meta": {},
+      "score": 1.0
+    },
+    {
+      "id": "r3",
+      "category": "io",
+      "active": true,
+      "value": 7,
+      "tags": ["alpha", "μ"],
+      "meta": {"depth": 2},
+      "score": 0.5
+    }
+  ]
+}
