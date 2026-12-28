@@ -80,37 +80,52 @@ public class Main {
         if (!mode.equals("verify") && !mode.equals("bench")) mode = "verify";
         int limit = mode.equals("bench") ? 2000000 : 50000;
         int capacity = 256;
-        if (fixture.isEmpty()) {
-            fixture = mode.equals("verify") ? "../fixtures/ops-tiny.txt" : "../fixtures/ops-full.txt";
+        boolean useBenchGen = mode.equals("bench") && fixture.isEmpty();
+        if (fixture.isEmpty() && mode.equals("verify")) {
+            fixture = "../fixtures/ops-tiny.txt";
         }
         Lru cache = new Lru(capacity);
-        int hits = 0, evictions = 0;
-        long h = FNV_OFFSET;
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(fixture), StandardCharsets.UTF_8))) {
-            String line;
-            for (int i = 0; (line = br.readLine()) != null && i < limit; i++) {
-                String[] f = line.trim().split("\\s+");
-                if (f.length == 0) continue;
-                if ("PUT".equals(f[0]) && f.length >= 3) {
-                    String ev = cache.put(f[1], f[2]);
-                    if (ev != null) {
-                        evictions++;
-                        h = fnv1a64Bytes(ev);
-                    }
-                } else if ("GET".equals(f[0]) && f.length >= 2) {
-                    String v = cache.get(f[1]);
-                    if (v != null) {
-                        hits++;
-                        h = fnv1a64Bytes(v);
-                    }
+        int[] hits = {0};
+        int[] evictions = {0};
+        long[] h = {FNV_OFFSET};
+        java.util.function.Consumer<String> apply = line -> {
+            String[] f = line.trim().split("\\s+");
+            if (f.length == 0) return;
+            if ("PUT".equals(f[0]) && f.length >= 3) {
+                String ev = cache.put(f[1], f[2]);
+                if (ev != null) {
+                    evictions[0]++;
+                    h[0] = fnv1a64Bytes(ev);
+                }
+            } else if ("GET".equals(f[0]) && f.length >= 2) {
+                String v = cache.get(f[1]);
+                if (v != null) {
+                    hits[0]++;
+                    h[0] = fnv1a64Bytes(v);
+                }
+            }
+        };
+        if (useBenchGen) {
+            for (int i = 0; i < limit; i++) {
+                String line = (i % 3 == 0)
+                        ? "PUT k" + i + " " + i
+                        : "GET k" + ((i * 7) % 512);
+                apply.accept(line);
+            }
+        } else {
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(fixture), StandardCharsets.UTF_8))) {
+                String line;
+                for (int i = 0; (line = br.readLine()) != null && i < limit; i++) {
+                    apply.accept(line);
                 }
             }
         }
-        h = fnv1a64Bytes(cache.order());
-        h = fnv1a64U64(h, hits);
-        h = fnv1a64U64(h, evictions);
+        h[0] = fnv1a64Bytes(cache.order());
+        h[0] = fnv1a64U64(h[0], hits[0]);
+        h[0] = fnv1a64U64(h[0], evictions[0]);
         System.out.printf(
                 "RESULT version=1 program=11-lru-cache-sim mode=%s ops=%d hits=%d evictions=%d checksum=%016x%n",
-                mode, limit, hits, evictions, h);
+                mode, limit, hits[0], evictions[0], h[0]);
     }
 }

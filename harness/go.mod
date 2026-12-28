@@ -2,4 +2,7 @@ module github.com/gtsteffaniak/benchmark/harness
 
 go 1.22
 
-require gopkg.in/yaml.v3 v3.0.1
+require (
+	github.com/alecthomas/kong v1.6.1
+	gopkg.in/yaml.v3 v3.0.1
+)

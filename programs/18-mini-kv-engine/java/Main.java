@@ -41,31 +41,43 @@ public class Main {
         }
         if (!mode.equals("verify") && !mode.equals("bench")) mode = "verify";
         int limit = mode.equals("bench") ? 500000 : 10000;
-        if (fixture.isEmpty()) {
-            fixture = mode.equals("verify") ? "../fixtures/wal-tiny.txt" : "../fixtures/wal-full.txt";
+        boolean useBenchGen = mode.equals("bench") && fixture.isEmpty();
+        if (fixture.isEmpty() && mode.equals("verify")) {
+            fixture = "../fixtures/wal-tiny.txt";
         }
         Map<String, String> store = new HashMap<>();
-        long h = FNV_OFFSET;
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(fixture), StandardCharsets.UTF_8))) {
-            String line;
-            for (int i = 0; (line = br.readLine()) != null && i < limit; i++) {
-                String[] parts = line.trim().split("\\s+");
-                if (parts.length == 0) continue;
-                switch (parts[0]) {
-                    case "PUT" -> {
-                        if (parts.length >= 3) store.put(parts[1], parts[2]);
+        long[] h = {FNV_OFFSET};
+        java.util.function.Consumer<String> apply = line -> {
+            String[] parts = line.trim().split("\\s+");
+            if (parts.length == 0) return;
+            switch (parts[0]) {
+                case "PUT" -> {
+                    if (parts.length >= 3) store.put(parts[1], parts[2]);
+                }
+                case "GET" -> {
+                    if (parts.length >= 2) {
+                        String val = store.getOrDefault(parts[1], "");
+                        h[0] = fnv1a64Bytes(val);
                     }
-                    case "GET" -> {
-                        if (parts.length >= 2) {
-                            String val = store.getOrDefault(parts[1], "");
-                            h = fnv1a64Bytes(val);
-                        }
-                    }
-                    case "DEL" -> {
-                        if (parts.length >= 2) store.remove(parts[1]);
-                    }
-                    default -> {
-                    }
+                }
+                case "DEL" -> {
+                    if (parts.length >= 2) store.remove(parts[1]);
+                }
+                default -> {
+                }
+            }
+        };
+        if (useBenchGen) {
+            for (int i = 0; i < limit; i++) {
+                int r = i % 3;
+                String line = (r == 0) ? "PUT key" + i + " " + i : (r == 1) ? "GET key" + i : "DEL key" + i;
+                apply.accept(line);
+            }
+        } else {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(fixture), StandardCharsets.UTF_8))) {
+                String line;
+                for (int i = 0; (line = br.readLine()) != null && i < limit; i++) {
+                    apply.accept(line);
                 }
             }
         }
@@ -77,10 +89,10 @@ public class Main {
         List<String> keys = new ArrayList<>(store.keySet());
         Collections.sort(keys);
         String order = String.join(",", keys);
-        h = fnv1a64Bytes(order);
-        h = fnv1a64U64(h, store.size());
+        h[0] = fnv1a64Bytes(order);
+        h[0] = fnv1a64U64(h[0], store.size());
         System.out.printf(
                 "RESULT version=1 program=18-mini-kv-engine mode=%s ops=%d keys=%d checksum=%016x%n",
-                mode, limit, store.size(), h);
+                mode, limit, store.size(), h[0]);
     }
 }

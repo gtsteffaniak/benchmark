@@ -96,3 +96,39 @@ func (c *Controller) appendJournal(event, detail string, deferred bool) {
 func TestHookLockPath(dir string) string {
 	return filepath.Join(dir, "host.lock")
 }
+
+// ProbeResult reports a non-blocking lock probe.
+type ProbeResult struct {
+	Acquired bool
+	release  func() error
+}
+
+func (p ProbeResult) Release() error {
+	if p.release == nil {
+		return nil
+	}
+	return p.release()
+}
+
+// TryAcquireProbe opens the lock file and attempts LOCK_NB; caller must Release when Acquired.
+func TryAcquireProbe(c *Controller) ProbeResult {
+	if err := os.MkdirAll(filepath.Dir(c.LockPath), 0o755); err != nil {
+		return ProbeResult{}
+	}
+	f, err := os.OpenFile(c.LockPath, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return ProbeResult{}
+	}
+	if err := flockTryLock(f); err != nil {
+		_ = f.Close()
+		return ProbeResult{Acquired: false}
+	}
+	return ProbeResult{
+		Acquired: true,
+		release: func() error {
+			err := flockUnlock(f)
+			_ = f.Close()
+			return err
+		},
+	}
+}

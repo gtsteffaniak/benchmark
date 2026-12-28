@@ -75,17 +75,28 @@ public class Main {
         }
         if (!mode.equals("verify") && !mode.equals("bench")) mode = "verify";
         int maxb = mode.equals("bench") ? 20971520 : 524288;
-        if (fixture.isEmpty()) {
-            fixture = mode.equals("verify") ? "../fixtures/payload-tiny.bin" : "../fixtures/payload-full.bin";
+        boolean useBenchGen = mode.equals("bench") && fixture.isEmpty();
+        if (fixture.isEmpty() && mode.equals("verify")) {
+            fixture = "../fixtures/payload-tiny.bin";
         }
-        byte[] data = new byte[maxb];
-        int n;
-        try (FileInputStream fis = new FileInputStream(fixture)) {
-            n = fis.read(data);
+        byte[] slice;
+        if (useBenchGen) {
+            slice = new byte[maxb];
+            int v = 0x11;
+            for (int i = 0; i < maxb; i++) {
+                slice[i] = (byte) v;
+                v = (v + 131) & 0xff;
+            }
+        } else {
+            byte[] data = new byte[maxb];
+            int n;
+            try (FileInputStream fis = new FileInputStream(fixture)) {
+                n = fis.read(data);
+            }
+            if (n < 0) n = 0;
+            slice = new byte[n];
+            System.arraycopy(data, 0, slice, 0, n);
         }
-        if (n < 0) n = 0;
-        byte[] slice = new byte[n];
-        System.arraycopy(data, 0, slice, 0, n);
         List<Byte> comp = compress(slice);
         byte[] back = decompress(comp, slice.length);
         for (int j = 0; j < slice.length; j++) {

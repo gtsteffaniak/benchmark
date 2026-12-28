@@ -3,7 +3,7 @@ package sampler
 import (
 	"math"
 	"math/rand"
-	"sort"
+	"slices"
 
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 )
@@ -11,17 +11,13 @@ import (
 // Schedule builds interleaved round order when enabled.
 func Schedule(cells []string, profile config.Profile) []string {
 	if !profile.Interleave || len(cells) <= 1 {
-		out := make([]string, len(cells))
-		copy(out, cells)
-		return out
+		return slices.Clone(cells)
 	}
 	out := make([]string, 0, len(cells)*profile.Rounds)
 	for r := 0; r < profile.Rounds; r++ {
-		round := append([]string(nil), cells...)
+		round := slices.Clone(cells)
 		if r%2 == 1 {
-			for i, j := 0, len(round)-1; i < j; i, j = i+1, j-1 {
-				round[i], round[j] = round[j], round[i]
-			}
+			slices.Reverse(round)
 		}
 		out = append(out, round...)
 	}
@@ -32,8 +28,8 @@ func Median(ns []int64) int64 {
 	if len(ns) == 0 {
 		return 0
 	}
-	cp := append([]int64(nil), ns...)
-	sort.Slice(cp, func(i, j int) bool { return cp[i] < cp[j] })
+	cp := slices.Clone(ns)
+	slices.Sort(cp)
 	m := len(cp) / 2
 	if len(cp)%2 == 0 {
 		return (cp[m-1] + cp[m]) / 2
@@ -45,8 +41,8 @@ func P95(ns []int64) int64 {
 	if len(ns) == 0 {
 		return 0
 	}
-	cp := append([]int64(nil), ns...)
-	sort.Slice(cp, func(i, j int) bool { return cp[i] < cp[j] })
+	cp := slices.Clone(ns)
+	slices.Sort(cp)
 	idx := int(math.Ceil(0.95*float64(len(cp)))) - 1
 	if idx < 0 {
 		idx = 0
@@ -111,7 +107,7 @@ func BootstrapRatioCI(treated, control []int64, resamples int, confidence float6
 		}
 		ratios[i] = float64(t) / float64(c)
 	}
-	sort.Float64s(ratios)
+	slices.Sort(ratios)
 	lo := int(math.Floor(alpha / 2 * float64(resamples)))
 	hi := int(math.Ceil((1-alpha/2)*float64(resamples))) - 1
 	if lo < 0 {

@@ -3,44 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Benchmark Report</title>
+    <title>Polyglot benchmark report</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="page-header">
-      <h1>Polyglot Benchmark</h1>
+      <h1>Polyglot benchmark</h1>
       <p id="subtitle" class="muted">Loading report…</p>
     </header>
-    <main class="layout">
-      <section class="panel">
-        <h2>Summary</h2>
-        <dl id="summary" class="kv"></dl>
-      </section>
-      <section class="panel">
-        <h2>Median wall time by language</h2>
-        <canvas id="chart" height="120"></canvas>
-      </section>
-      <section class="panel panel-wide">
-        <h2>Trials</h2>
-        <div class="table-wrap">
-          <table id="trials">
-            <thead>
-              <tr>
-                <th>Language</th>
-                <th>Version</th>
-                <th>Program</th>
-                <th>Status</th>
-                <th>Median (ms)</th>
-                <th>P95 (ms)</th>
-                <th>Δ%</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+    <nav class="app-nav" aria-label="Report views">
+      <button type="button" class="nav-btn" data-view="overview" aria-current="page">Overview</button>
+      <button type="button" class="nav-btn" data-view="trends">Version trends</button>
+      <button type="button" class="nav-btn" data-view="matrix">Matrix</button>
+      <button type="button" class="nav-btn" data-view="tradeoffs">Trade-offs</button>
+      <button type="button" class="nav-btn" data-view="health">Runner health</button>
+      <button type="button" class="nav-btn" data-view="export">Environment export</button>
+    </nav>
+    <main id="main" class="layout" tabindex="-1"></main>
     <script src="vendor/chart.umd.min.js"></script>
-    <script src="app.js" type="module"></script>
+    <script src="app.js"></script>
   </body>
 </html>

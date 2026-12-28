@@ -90,22 +90,24 @@ int main(int argc, char **argv) {
     int capacity = 256;
     int limit = mode == "bench" ? 2000000 : 50000;
     if (const char *fx = std::getenv("BENCH_FIXTURE"); fx) fixture = fx;
-    if (fixture.empty())
-        fixture = (mode == "verify") ? "../fixtures/ops-tiny.txt" : "../fixtures/ops-full.txt";
+    bool useBenchGen = (mode == "bench" && fixture.empty());
+    if (fixture.empty() && mode == "verify") fixture = "../fixtures/ops-tiny.txt";
     (void)std::getenv("BENCH_WORKLOAD");
 
-    std::ifstream in(fixture);
+    auto genOpLine = [](int op) -> std::string {
+        if (op % 3 == 0) return "PUT k" + std::to_string(op) + " " + std::to_string(op);
+        return "GET k" + std::to_string((op * 7) % 512);
+    };
     Lru cache(capacity);
     int hits = 0, evictions = 0;
     uint64_t h = FNV_OFFSET;
-    std::string line;
-    for (int i = 0; std::getline(in, line) && i < limit; i++) {
+    auto applyLine = [&](const std::string &line) {
         std::istringstream iss(line);
         std::string op;
-        if (!(iss >> op)) continue;
+        if (!(iss >> op)) return;
         if (op == "PUT") {
             std::string k, v;
-            if (!(iss >> k >> v)) continue;
+            if (!(iss >> k >> v)) return;
             std::string ev;
             if (cache.put(k, v, ev)) {
                 evictions++;
@@ -113,12 +115,19 @@ int main(int argc, char **argv) {
             }
         } else if (op == "GET") {
             std::string k, v;
-            if (!(iss >> k)) continue;
+            if (!(iss >> k)) return;
             if (cache.get(k, v)) {
                 hits++;
                 h = fnv1a64_bytes(v);
             }
         }
+    };
+    if (useBenchGen) {
+        for (int i = 0; i < limit; i++) applyLine(genOpLine(i));
+    } else {
+        std::ifstream in(fixture);
+        std::string line;
+        for (int i = 0; std::getline(in, line) && i < limit; i++) applyLine(line);
     }
     h = fnv1a64_bytes(cache.order());
     h = fnv1a64_u64(h, hits);

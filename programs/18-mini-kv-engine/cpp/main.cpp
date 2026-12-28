@@ -37,17 +37,22 @@ int main(int argc, char **argv) {
     if (mode != "verify" && mode != "bench") mode = "verify";
     int limit = mode == "bench" ? 500000 : 10000;
     if (const char *fx = std::getenv("BENCH_FIXTURE"); fx) fixture = fx;
-    if (fixture.empty()) fixture = (mode == "verify") ? "../fixtures/wal-tiny.txt" : "../fixtures/wal-full.txt";
+    bool useBenchGen = (mode == "bench" && fixture.empty());
+    if (fixture.empty() && mode == "verify") fixture = "../fixtures/wal-tiny.txt";
     (void)std::getenv("BENCH_WORKLOAD");
 
-    std::ifstream in(fixture);
+    auto genWalLine = [](int op) -> std::string {
+        int r = op % 3;
+        if (r == 0) return "PUT key" + std::to_string(op) + " " + std::to_string(op);
+        if (r == 1) return "GET key" + std::to_string(op);
+        return "DEL key" + std::to_string(op);
+    };
     std::unordered_map<std::string, std::string> store;
     uint64_t h = FNV_OFFSET;
-    std::string line;
-    for (int i = 0; std::getline(in, line) && i < limit; i++) {
+    auto applyLine = [&](const std::string &line) {
         std::istringstream iss(line);
         std::string op;
-        if (!(iss >> op)) continue;
+        if (!(iss >> op)) return;
         if (op == "PUT") {
             std::string k, v;
             if (iss >> k >> v) store[k] = v;
@@ -62,6 +67,13 @@ int main(int argc, char **argv) {
             std::string k;
             if (iss >> k) store.erase(k);
         }
+    };
+    if (useBenchGen) {
+        for (int i = 0; i < limit; i++) applyLine(genWalLine(i));
+    } else {
+        std::ifstream in(fixture);
+        std::string line;
+        for (int i = 0; std::getline(in, line) && i < limit; i++) applyLine(line);
     }
     if (store.size() > 1024) {
         std::vector<std::string> keys;

@@ -37,14 +37,21 @@ The harness uses `/run/lock/benchmarks/host.lock` via `flock(2)`.
 
 ## Watchdog
 
-Install `ops/watchdog.sh` on the host (e.g. `/usr/local/bin/benchmark-watchdog`) and enable via cron or systemd timer:
+Build and install the Go watchdog (`harness/cmd/bench-watchdog`):
 
 ```bash
-chmod +x ops/watchdog.sh
-sudo cp ops/watchdog.sh /usr/local/bin/benchmark-watchdog
+make build-tools
+sudo install -m 0755 bin/bench-watchdog /usr/local/bin/bench-watchdog
 ```
 
-The watchdog checks for stale lock holders and orphaned benchmark processes, emitting structured lines to syslog.
+Run from cron or a systemd timer:
+
+```bash
+bench-watchdog
+bench-watchdog --ensure   # provisioning: create lock parent directory
+```
+
+The watchdog checks for stale lock holders without breaking an active `flock`, exiting `2` when inspection is required.
 
 ## Smoke check
 
@@ -52,5 +59,5 @@ From the repo root:
 
 ```bash
 make doctor
-make verify PROFILE=verify BENCH_LANG=go VER=1.22 PROG=hello
+make verify BENCH_LANG=go PROG=01-hello-startup
 ```

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -124,22 +125,21 @@ func selectLangs(t *config.ToolchainsFile, opts Options, profileName string) []l
 }
 
 func pinnedVersions(vers []config.VersionEntry) []config.VersionEntry {
-	var pinned []config.VersionEntry
-	for _, v := range vers {
-		if v.VerifyPin {
-			pinned = append(pinned, v)
+	pinned := slices.DeleteFunc(slices.Clone(vers), func(v config.VersionEntry) bool {
+		return !v.VerifyPin
+	})
+	if len(pinned) > 0 {
+		return pinned
+	}
+	if len(vers) == 0 {
+		return nil
+	}
+	for i := len(vers) - 1; i >= 0; i-- {
+		if !vers[i].Preview {
+			return []config.VersionEntry{vers[i]}
 		}
 	}
-	if len(pinned) == 0 && len(vers) > 0 {
-		// Fallback: newest non-preview entry.
-		for i := len(vers) - 1; i >= 0; i-- {
-			if !vers[i].Preview {
-				return []config.VersionEntry{vers[i]}
-			}
-		}
-		return []config.VersionEntry{vers[len(vers)-1]}
-	}
-	return pinned
+	return []config.VersionEntry{vers[len(vers)-1]}
 }
 
 func selectPrograms(p *config.ProgramsFile, opts Options, changed []string) []config.Program {

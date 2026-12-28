@@ -46,47 +46,74 @@ int main(int argc, char **argv) {
     int max_q = mode == "bench" ? 500 : 25;
     const char *envf = std::getenv("BENCH_FIXTURE");
     std::string corpus = envf ? envf : "";
-    std::string qpath;
-    if (mode == "bench") {
-        if (corpus.empty()) corpus = "../fixtures/corpus-full";
-        qpath = "../fixtures/queries-full.txt";
-    } else {
-        if (corpus.empty()) corpus = "../fixtures/corpus-tiny";
-        qpath = "../fixtures/queries-tiny.txt";
-    }
+    std::string qpath = "../fixtures/queries-tiny.txt";
+    bool useBenchGen = (mode == "bench" && corpus.empty());
+    if (mode == "verify" && corpus.empty()) corpus = "../fixtures/corpus-tiny";
     (void)std::getenv("BENCH_WORKLOAD");
 
-    std::vector<std::string> names;
-    for (auto &e : fs::directory_iterator(corpus)) {
-        if (e.is_regular_file()) names.push_back(e.path().filename().string());
-    }
-    std::sort(names.begin(), names.end());
-    if ((int)names.size() > max_files) names.resize(max_files);
+    auto genCorpusDoc = [](int docID) {
+        std::string o;
+        for (int j = 0; j < 40; j++) {
+            if (j) o += ' ';
+            o += "term" + std::to_string((docID + j) % 2000);
+        }
+        return o;
+    };
 
     std::unordered_map<std::string, int> index;
-    for (auto &fn : names) {
-        std::ifstream in(fs::path(corpus) / fn);
-        std::stringstream buf;
-        buf << in.rdbuf();
-        std::string text = lower(buf.str());
-        std::istringstream iss(text);
-        std::string tok;
-        while (iss >> tok) index[tok]++;
+    size_t fileCount = 0;
+    if (useBenchGen) {
+        for (int docID = 0; docID < max_files; docID++) {
+            std::string text = lower(genCorpusDoc(docID));
+            std::istringstream iss(text);
+            std::string tok;
+            while (iss >> tok) index[tok]++;
+        }
+        fileCount = (size_t)max_files;
+    } else {
+        std::vector<std::string> names;
+        for (auto &e : fs::directory_iterator(corpus)) {
+            if (e.is_regular_file()) names.push_back(e.path().filename().string());
+        }
+        std::sort(names.begin(), names.end());
+        if ((int)names.size() > max_files) names.resize(max_files);
+        for (auto &fn : names) {
+            std::ifstream in(fs::path(corpus) / fn);
+            std::stringstream buf;
+            buf << in.rdbuf();
+            std::string text = lower(buf.str());
+            std::istringstream iss(text);
+            std::string tok;
+            while (iss >> tok) index[tok]++;
+        }
+        fileCount = names.size();
     }
 
-    std::ifstream qf(qpath);
     uint64_t h = FNV_OFFSET;
-    std::string line;
-    for (int i = 0; std::getline(qf, line) && i < max_q; i++) {
-        std::string q = lower(line);
-        while (!q.empty() && (q.back() == '\r' || q.back() == ' ')) q.pop_back();
-        int score = 0;
-        std::istringstream iss(q);
-        std::string t;
-        while (iss >> t) score += index[t];
-        h = fnv1a64_bytes(q);
-        h = fnv1a64_u64(h, (uint64_t)score);
+    if (useBenchGen) {
+        for (int qi = 0; qi < max_q; qi++) {
+            std::string q = "term" + std::to_string(qi % 2000);
+            int score = 0;
+            std::istringstream iss(q);
+            std::string t;
+            while (iss >> t) score += index[t];
+            h = fnv1a64_bytes(q);
+            h = fnv1a64_u64(h, (uint64_t)score);
+        }
+    } else {
+        std::ifstream qf(qpath);
+        std::string line;
+        for (int i = 0; std::getline(qf, line) && i < max_q; i++) {
+            std::string q = lower(line);
+            while (!q.empty() && (q.back() == '\r' || q.back() == ' ')) q.pop_back();
+            int score = 0;
+            std::istringstream iss(q);
+            std::string t;
+            while (iss >> t) score += index[t];
+            h = fnv1a64_bytes(q);
+            h = fnv1a64_u64(h, (uint64_t)score);
+        }
     }
     std::printf("RESULT version=1 program=16-file-indexer-search mode=%s files=%zu queries=%d checksum=%016llx\n",
-                mode.c_str(), names.size(), max_q, (unsigned long long)h);
+                mode.c_str(), fileCount, max_q, (unsigned long long)h);
 }

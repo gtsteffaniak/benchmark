@@ -2,6 +2,7 @@
 .scratch/
 results/
 *.class
+/bin/
 
 # Keep published report data versioned
 !site/data/

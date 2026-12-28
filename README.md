@@ -27,7 +27,8 @@ Derived Rust `1.101.0` builds from `docker/rust-1.101.0.Dockerfile`. Host setup 
 
 | Path | Purpose |
 |------|---------|
-| `harness/` | Go 1.22+ module (`github.com/gtsteffaniak/benchmark/harness`) |
+| `harness/` | Go module (`github.com/gtsteffaniak/benchmark/harness`); CI uses latest stable Go |
+| `bin/` | `make build-tools` → `bench-runner`, `bench-watchdog`, `bench-timer` |
 | `config/` | YAML registries and JSON schemas |
 | `results/` | Manifests, JSONL trials, reports (gitignored) |
 | `programs/` | Per-language implementations (added separately) |

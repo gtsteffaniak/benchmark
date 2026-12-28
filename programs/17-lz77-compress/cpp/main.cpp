@@ -73,12 +73,22 @@ int main(int argc, char **argv) {
     if (mode != "verify" && mode != "bench") mode = "verify";
     int maxb = mode == "bench" ? 20971520 : 524288;
     if (const char *fx = std::getenv("BENCH_FIXTURE"); fx) fixture = fx;
-    if (fixture.empty())
-        fixture = (mode == "verify") ? "../fixtures/payload-tiny.bin" : "../fixtures/payload-full.bin";
-    std::ifstream in(fixture, std::ios::binary);
-    std::vector<uint8_t> data(maxb);
-    in.read((char *)data.data(), maxb);
-    data.resize((size_t)in.gcount());
+    bool useBenchGen = (mode == "bench" && fixture.empty());
+    if (fixture.empty() && mode == "verify") fixture = "../fixtures/payload-tiny.bin";
+    std::vector<uint8_t> data;
+    if (useBenchGen) {
+        data.resize((size_t)maxb);
+        uint8_t v = 0x11;
+        for (int i = 0; i < maxb; i++) {
+            data[(size_t)i] = v;
+            v = (uint8_t)((int)v + 131) & 0xff;
+        }
+    } else {
+        std::ifstream in(fixture, std::ios::binary);
+        data.resize((size_t)maxb);
+        in.read((char *)data.data(), maxb);
+        data.resize((size_t)in.gcount());
+    }
     auto comp = compress(data);
     auto back = decompress(comp, data.size());
     if (back != data) return 2;

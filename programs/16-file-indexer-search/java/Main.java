@@ -42,39 +42,51 @@ public class Main {
         int maxFiles = mode.equals("bench") ? 2000 : 50;
         int maxQ = mode.equals("bench") ? 500 : 25;
         String corpus = System.getenv("BENCH_FIXTURE");
-        String qpath;
-        if (mode.equals("bench")) {
-            if (corpus == null || corpus.isEmpty()) corpus = "../fixtures/corpus-full";
-            qpath = "../fixtures/queries-full.txt";
-        } else {
-            if (corpus == null || corpus.isEmpty()) corpus = "../fixtures/corpus-tiny";
-            qpath = "../fixtures/queries-tiny.txt";
-        }
-        File dir = new File(corpus);
-        File[] files = dir.listFiles();
-        List<String> names = new ArrayList<>();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isFile()) names.add(f.getName());
-            }
-        }
-        Collections.sort(names);
-        if (names.size() > maxFiles) names = names.subList(0, maxFiles);
+        if (corpus == null) corpus = "";
+        boolean useBenchGen = mode.equals("bench") && corpus.isEmpty();
+        if (mode.equals("verify") && corpus.isEmpty()) corpus = "../fixtures/corpus-tiny";
+        String qpath = "../fixtures/queries-tiny.txt";
 
         Map<String, Integer> index = new HashMap<>();
-        for (String fn : names) {
-            String text = Files.readString(new File(corpus, fn).toPath(), StandardCharsets.UTF_8).toLowerCase();
-            for (String tok : text.split("\\s+")) {
-                if (tok.isEmpty()) continue;
-                index.put(tok, index.getOrDefault(tok, 0) + 1);
+        int fileCount;
+        if (useBenchGen) {
+            for (int docID = 0; docID < maxFiles; docID++) {
+                StringBuilder sb = new StringBuilder();
+                for (int j = 0; j < 40; j++) {
+                    if (j > 0) sb.append(' ');
+                    sb.append("term").append((docID + j) % 2000);
+                }
+                for (String tok : sb.toString().toLowerCase().split("\\s+")) {
+                    if (tok.isEmpty()) continue;
+                    index.put(tok, index.getOrDefault(tok, 0) + 1);
+                }
             }
+            fileCount = maxFiles;
+        } else {
+            File dir = new File(corpus);
+            File[] files = dir.listFiles();
+            List<String> names = new ArrayList<>();
+            if (files != null) {
+                for (File f : files) {
+                    if (f.isFile()) names.add(f.getName());
+                }
+            }
+            Collections.sort(names);
+            if (names.size() > maxFiles) names = names.subList(0, maxFiles);
+            for (String fn : names) {
+                String text = Files.readString(new File(corpus, fn).toPath(), StandardCharsets.UTF_8).toLowerCase();
+                for (String tok : text.split("\\s+")) {
+                    if (tok.isEmpty()) continue;
+                    index.put(tok, index.getOrDefault(tok, 0) + 1);
+                }
+            }
+            fileCount = names.size();
         }
 
         long h = FNV_OFFSET;
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(qpath), StandardCharsets.UTF_8))) {
-            String line;
-            for (int i = 0; (line = br.readLine()) != null && i < maxQ; i++) {
-                String q = line.trim().toLowerCase();
+        if (useBenchGen) {
+            for (int qi = 0; qi < maxQ; qi++) {
+                String q = "term" + (qi % 2000);
                 int score = 0;
                 for (String t : q.split("\\s+")) {
                     if (t.isEmpty()) continue;
@@ -83,9 +95,23 @@ public class Main {
                 h = fnv1a64Bytes(q);
                 h = fnv1a64U64(h, score);
             }
+        } else {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(qpath), StandardCharsets.UTF_8))) {
+                String line;
+                for (int i = 0; (line = br.readLine()) != null && i < maxQ; i++) {
+                    String q = line.trim().toLowerCase();
+                    int score = 0;
+                    for (String t : q.split("\\s+")) {
+                        if (t.isEmpty()) continue;
+                        score += index.getOrDefault(t, 0);
+                    }
+                    h = fnv1a64Bytes(q);
+                    h = fnv1a64U64(h, score);
+                }
+            }
         }
         System.out.printf(
                 "RESULT version=1 program=16-file-indexer-search mode=%s files=%d queries=%d checksum=%016x%n",
-                mode, names.size(), maxQ, h);
+                mode, fileCount, maxQ, h);
     }
 }

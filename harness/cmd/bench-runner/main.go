@@ -3,13 +3,13 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/alecthomas/kong"
 	"github.com/gtsteffaniak/benchmark/harness/internal/admission"
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 	"github.com/gtsteffaniak/benchmark/harness/internal/docker"
@@ -20,64 +20,179 @@ import (
 	"github.com/gtsteffaniak/benchmark/harness/internal/storage"
 )
 
+type CLI struct {
+	Repo string `help:"Repository root (auto-detected when empty)." type:"existingdir"`
+
+	Doctor     doctorCmd     `cmd:"doctor" help:"Summarize config and host readiness."`
+	Plan       planCmd       `cmd:"plan" help:"Emit manifest JSON."`
+	PullImages pullImagesCmd `cmd:"pull-images" help:"Pull toolchain container images."`
+	Fixtures   fixturesCmd   `cmd:"fixtures" help:"Print fixtures directory."`
+	Verify     verifyCmd     `cmd:"verify" help:"Golden verification (tiny fixtures)."`
+	Bench      benchCmd      `cmd:"bench" help:"Benchmark profile (reserved host)."`
+	BenchFinal benchFinal    `cmd:"bench-final" help:"Full profile benchmark."`
+	Compare    compareCmd    `cmd:"compare" help:"Compare profile with bootstrap CIs."`
+	Resume     resumeCmd     `cmd:"resume" help:"Print latest manifest id."`
+	Report     reportCmd     `cmd:"report" help:"Build report.json from results."`
+	Clean      cleanCmd      `cmd:"clean" help:"Remove scratch and results."`
+}
+
+type doctorCmd struct{}
+type pullImagesCmd struct{}
+type fixturesCmd struct{}
+type resumeCmd struct{}
+type cleanCmd struct{}
+
+type profileFlags struct {
+	Profile string `help:"Profile name."`
+	Lang    string `help:"Language filter (maps to BENCH_LANG)."`
+	Ver     string `help:"Toolchain version id."`
+	Prog    string `help:"Program id."`
+}
+
+type planCmd struct {
+	profileFlags
+}
+
+type verifyCmd struct {
+	profileFlags
+}
+
+type benchCmd struct {
+	profileFlags
+}
+
+type benchFinal struct {
+	profileFlags
+}
+
+type compareCmd struct {
+	profileFlags
+}
+
+type reportCmd struct {
+	Profile string `help:"Ignored; for Makefile symmetry."`
+}
+
 func main() {
-	if len(os.Args) < 2 {
-		usage()
-		os.Exit(2)
-	}
-	cmd := os.Args[1]
-	args := os.Args[2:]
-	if err := dispatch(cmd, args); err != nil {
+	var cli CLI
+	ctx := kong.Parse(&cli,
+		kong.Name("bench-runner"),
+		kong.Description("Benchmark orchestration (measurement uses bench-timer)."),
+		kong.UsageOnError(),
+	)
+	if err := ctx.Run(&cli); err != nil {
 		fmt.Fprintf(os.Stderr, "bench-runner: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func dispatch(cmd string, args []string) error {
-	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
-	profile := fs.String("profile", "", "profile name")
-	lang := fs.String("lang", "", "language filter")
-	ver := fs.String("ver", "", "toolchain version")
-	prog := fs.String("prog", "", "program id")
-	repo := fs.String("repo", "", "repo root override")
-	_ = fs.Parse(args)
-
-	root := *repo
-	if root == "" {
-		r, err := config.RepoRoot()
-		if err != nil {
-			return err
-		}
-		root = r
+func (c *CLI) repoRoot() (string, error) {
+	if c.Repo != "" {
+		return c.Repo, nil
 	}
-
-	switch cmd {
-	case "doctor":
-		return runDoctor(root)
-	case "plan":
-		return runPlan(root, planner.Options{RepoRoot: root, Profile: *profile, Lang: *lang, Version: *ver, Program: *prog})
-	case "pull-images":
-		return runPullImages(root)
-	case "fixtures":
-		return runFixtures(root)
-	case "verify", "bench", "bench-final", "compare":
-		return runBench(root, cmd, planner.Options{RepoRoot: root, Profile: *profile, Lang: *lang, Version: *ver, Program: *prog}, cmd == "verify")
-	case "resume":
-		return runResume(root)
-	case "report":
-		return runReport(root, *profile)
-	case "clean":
-		return runClean(root)
-	default:
-		usage()
-		return fmt.Errorf("unknown command %q", cmd)
-	}
+	return config.RepoRoot()
 }
 
-func usage() {
-	fmt.Fprintf(os.Stderr, `bench-runner commands:
-  doctor plan pull-images fixtures verify bench bench-final compare resume report clean
-`)
+func (doctorCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runDoctor(root)
+}
+
+func (p *planCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runPlan(root, toPlanner(root, p.profileFlags, ""))
+}
+
+func (pullImagesCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runPullImages(root)
+}
+
+func (fixturesCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runFixtures(root)
+}
+
+func (v *verifyCmd) Run(c *CLI) error {
+	return runProfile(c, v.profileFlags, "verify", true)
+}
+
+func (b *benchCmd) Run(c *CLI) error {
+	return runProfile(c, b.profileFlags, "bench", false)
+}
+
+func (b *benchFinal) Run(c *CLI) error {
+	return runProfile(c, b.profileFlags, "bench-final", false)
+}
+
+func (cmp *compareCmd) Run(c *CLI) error {
+	return runProfile(c, cmp.profileFlags, "compare", false)
+}
+
+func runProfile(c *CLI, f profileFlags, mode string, verifyOnly bool) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runBench(root, mode, toPlanner(root, f, mode), verifyOnly)
+}
+
+func (resumeCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runResume(root)
+}
+
+func (r *reportCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runReport(root, r.Profile)
+}
+
+func (cleanCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runClean(root)
+}
+
+func toPlanner(repoRoot string, f profileFlags, mode string) planner.Options {
+	profile := f.Profile
+	if profile == "" {
+		profile = "verify"
+		switch mode {
+		case "bench-final":
+			profile = "full"
+		case "compare":
+			profile = "compare"
+		case "bench":
+			profile = "explore"
+		}
+	}
+	return planner.Options{
+		RepoRoot: repoRoot,
+		Profile:  profile,
+		Lang:     f.Lang,
+		Version:  f.Ver,
+		Program:  f.Prog,
+	}
 }
 
 func runDoctor(repoRoot string) error {
@@ -138,14 +253,6 @@ func runFixtures(repoRoot string) error {
 }
 
 func runBench(repoRoot, mode string, opts planner.Options, verifyOnly bool) error {
-	if opts.Profile == "" {
-		opts.Profile = "verify"
-		if mode == "bench-final" {
-			opts.Profile = "full"
-		} else if mode == "compare" {
-			opts.Profile = "compare"
-		}
-	}
 	plan, err := planner.Build(opts)
 	if err != nil {
 		return err
@@ -178,8 +285,7 @@ func runBench(repoRoot, mode string, opts planner.Options, verifyOnly bool) erro
 	}
 	ctx := context.Background()
 	var okN, failN int
-	for i := range plan.Manifest.Matrix {
-		cell := plan.Manifest.Matrix[i]
+	for i, cell := range plan.Manifest.Matrix {
 		trial := model.Trial{
 			Schema:     model.SchemaTrial,
 			ManifestID: plan.Manifest.ID,
@@ -245,6 +351,7 @@ func runResume(repoRoot string) error {
 }
 
 func runReport(repoRoot string, profile string) error {
+	_ = profile
 	resDir := filepath.Join(repoRoot, "results")
 	id, err := storage.LatestManifestID(resDir)
 	if err != nil {
@@ -298,7 +405,7 @@ func runReport(repoRoot string, profile string) error {
 }
 
 func runClean(repoRoot string) error {
-	for _, p := range []string{".scratch", filepath.Join("results")} {
+	for _, p := range []string{".scratch", "results"} {
 		target := filepath.Join(repoRoot, p)
 		fmt.Printf("clean %s\n", target)
 		_ = os.RemoveAll(target)
