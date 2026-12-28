@@ -1,0 +1,1 @@
+RESULT version=1 program=12-worker-pool-pipeline mode=verify items=10000 workers=4 checksum=89463b718f12258f

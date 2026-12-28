@@ -1,0 +1,15 @@
+version: 1
+program: 06-matrix-mul
+description: Dense matrix multiply C = A * B with deterministic A,B generation.
+
+result_line: "RESULT version={version} program={program} mode={mode} size={size} checksum={checksum}"
+
+defaults:
+  verify:
+    size: 64
+  bench:
+    size: 600
+
+fixtures:
+  verify: null
+  bench: null

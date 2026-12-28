@@ -1,0 +1,15 @@
+version: 1
+program: 02-cli-arg-parser
+description: Parse argv vectors from a fixture file and accumulate flags, values, and positionals.
+
+result_line: "RESULT version={version} program={program} mode={mode} vectors={vectors} flags={flags} positionals={positionals} checksum={checksum}"
+
+defaults:
+  verify:
+    vectors: 200
+  bench:
+    vectors: 50000
+
+fixtures:
+  verify: fixtures/argv-tiny.txt
+  bench: fixtures/argv-full.txt

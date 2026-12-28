@@ -1,0 +1,111 @@
+schema: programs/v1
+
+programs:
+  - id: 01-hello-startup
+    category: smoke
+    tier: 0
+    work_units: 1
+    timeout_sec: 30
+    verify: { mode: hash, tolerance: 0 }
+  - id: 02-cli-arg-parser
+    category: parse
+    tier: 1
+    work_units: 50000
+    timeout_sec: 120
+    verify: { mode: hash, tolerance: 0 }
+  - id: 03-binary-trees
+    category: alloc
+    tier: 2
+    work_units: 18
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 04-primes-sieve
+    category: compute
+    tier: 1
+    work_units: 50000000
+    timeout_sec: 240
+    verify: { mode: exact, tolerance: 0 }
+  - id: 05-nbody
+    category: compute
+    tier: 1
+    work_units: 10000000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 06-matrix-mul
+    category: compute
+    tier: 1
+    work_units: 360000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 07-graph-dijkstra
+    category: graph
+    tier: 2
+    work_units: 100000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 08-json-parse-gen
+    category: parse
+    tier: 1
+    work_units: 15728640
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 09-csv-aggregation
+    category: io
+    tier: 1
+    work_units: 1000000
+    timeout_sec: 300
+    verify: { mode: exact, tolerance: 0 }
+  - id: 10-log-scan
+    category: io
+    tier: 1
+    work_units: 200000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 11-lru-cache-sim
+    category: datastructures
+    tier: 2
+    work_units: 2000000
+    timeout_sec: 300
+    verify: { mode: exact, tolerance: 0 }
+  - id: 12-worker-pool-pipeline
+    category: concurrency
+    tier: 2
+    work_units: 200000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 13-concurrent-http-server
+    category: network
+    tier: 2
+    work_units: 4000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 14-parallel-merge-sort
+    category: concurrency
+    tier: 2
+    work_units: 5000000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 15-atomic-ring-contention
+    category: concurrency
+    tier: 2
+    work_units: 5000000
+    timeout_sec: 300
+    verify: { mode: exact, tolerance: 0 }
+  - id: 16-file-indexer-search
+    category: io
+    tier: 2
+    work_units: 2000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 17-lz77-compress
+    category: io
+    tier: 1
+    work_units: 20971520
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }
+  - id: 18-mini-kv-engine
+    category: storage
+    tier: 2
+    work_units: 500000
+    timeout_sec: 300
+    verify: { mode: hash, tolerance: 0 }

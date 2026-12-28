@@ -1,0 +1,17 @@
+version: 1
+program: 13-concurrent-http-server
+description: Loopback HTTP/1.1 server plus pinned load driver.
+
+result_line: "RESULT version={version} program={program} mode={mode} clients={clients} requests={requests} ok={ok} checksum={checksum}"
+
+defaults:
+  verify:
+    clients: 8
+    requests: 200
+  bench:
+    clients: 32
+    requests: 4000
+
+fixtures:
+  verify: null
+  bench: null

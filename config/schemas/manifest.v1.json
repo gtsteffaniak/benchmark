@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gtsteffaniak/benchmark/schemas/manifest.v1.json",
+  "title": "BenchmarkManifest",
+  "type": "object",
+  "required": ["schema", "id", "created_at", "repo_root", "profile", "git", "matrix"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "manifest/v1" },
+    "id": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "repo_root": { "type": "string" },
+    "profile": { "type": "string" },
+    "git": {
+      "type": "object",
+      "required": ["commit", "branch"],
+      "additionalProperties": false,
+      "properties": {
+        "commit": { "type": "string" },
+        "branch": { "type": "string" },
+        "dirty": { "type": "boolean" }
+      }
+    },
+    "matrix": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lang", "version", "program"],
+        "additionalProperties": false,
+        "properties": {
+          "lang": { "type": "string" },
+          "version": { "type": "string" },
+          "program": { "type": "string" },
+          "tier": { "type": "integer" },
+          "work_units": { "type": "number" },
+          "timeout_sec": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "results_dir": { "type": "string" },
+        "fixtures_dir": { "type": "string" },
+        "bundle_path": { "type": "string" }
+      }
+    },
+    "reason": { "type": "string" }
+  }
+}

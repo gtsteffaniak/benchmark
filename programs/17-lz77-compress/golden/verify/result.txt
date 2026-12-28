@@ -1,0 +1,1 @@
+RESULT version=1 program=17-lz77-compress mode=verify bytes=524288 ratio_ppm=188385 crc32=4b8d0528 checksum=70111541230d5ba8

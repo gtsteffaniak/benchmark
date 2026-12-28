@@ -1,0 +1,200 @@
+{"argv": ["bench-cli", "--verbose", "-n", "pos0"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos1", "extra"]}
+{"argv": ["bench-cli", "pos2"]}
+{"argv": ["bench-cli", "pos3"]}
+{"argv": ["bench-cli", "29", "pos4"]}
+{"argv": ["bench-cli", "74", "pos5"]}
+{"argv": ["bench-cli", "--verbose", "pos6"]}
+{"argv": ["bench-cli", "--verbose", "pos7"]}
+{"argv": ["bench-cli", "pos8"]}
+{"argv": ["bench-cli", "pos9"]}
+{"argv": ["bench-cli", "-n", "pos10"]}
+{"argv": ["bench-cli", "-n", "pos11"]}
+{"argv": ["bench-cli", "--verbose", "pos12"]}
+{"argv": ["bench-cli", "--verbose", "pos13"]}
+{"argv": ["bench-cli", "pos14"]}
+{"argv": ["bench-cli", "pos15"]}
+{"argv": ["bench-cli", "pos16"]}
+{"argv": ["bench-cli", "pos0"]}
+{"argv": ["bench-cli", "--verbose", "23", "pos1"]}
+{"argv": ["bench-cli", "--verbose", "68", "pos2"]}
+{"argv": ["bench-cli", "-n", "pos3", "extra"]}
+{"argv": ["bench-cli", "-n", "pos4"]}
+{"argv": ["bench-cli", "pos5"]}
+{"argv": ["bench-cli", "pos6", "extra"]}
+{"argv": ["bench-cli", "--verbose", "pos7"]}
+{"argv": ["bench-cli", "--verbose", "pos8"]}
+{"argv": ["bench-cli", "pos9"]}
+{"argv": ["bench-cli", "pos10"]}
+{"argv": ["bench-cli", "pos11"]}
+{"argv": ["bench-cli", "pos12"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos13"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos14"]}
+{"argv": ["bench-cli", "17", "pos15"]}
+{"argv": ["bench-cli", "62", "pos16"]}
+{"argv": ["bench-cli", "pos0"]}
+{"argv": ["bench-cli", "pos1"]}
+{"argv": ["bench-cli", "--verbose", "pos2"]}
+{"argv": ["bench-cli", "pos3"]}
+{"argv": ["bench-cli", "pos4"]}
+{"argv": ["bench-cli", "-n", "pos5", "extra"]}
+{"argv": ["bench-cli", "-n", "pos6"]}
+{"argv": ["bench-cli", "--verbose", "pos7"]}
+{"argv": ["bench-cli", "--verbose", "pos8", "extra"]}
+{"argv": ["bench-cli", "pos9"]}
+{"argv": ["bench-cli", "pos10"]}
+{"argv": ["bench-cli", "66", "pos11"]}
+{"argv": ["bench-cli", "11", "pos12"]}
+{"argv": ["bench-cli", "--verbose", "pos13"]}
+{"argv": ["bench-cli", "--verbose", "pos14"]}
+{"argv": ["bench-cli", "-n", "pos15"]}
+{"argv": ["bench-cli", "-n", "pos16"]}
+{"argv": ["bench-cli", "pos0"]}
+{"argv": ["bench-cli", "pos1"]}
+{"argv": ["bench-cli", "--verbose", "pos2"]}
+{"argv": ["bench-cli", "--verbose", "pos3"]}
+{"argv": ["bench-cli", "pos4"]}
+{"argv": ["bench-cli", "pos5"]}
+{"argv": ["bench-cli", "pos6"]}
+{"argv": ["bench-cli", "pos7"]}
+{"argv": ["bench-cli", "--verbose", "-n", "60", "pos8"]}
+{"argv": ["bench-cli", "--verbose", "-n", "5", "pos9"]}
+{"argv": ["bench-cli", "pos10", "extra"]}
+{"argv": ["bench-cli", "pos11"]}
+{"argv": ["bench-cli", "pos12"]}
+{"argv": ["bench-cli", "pos13", "extra"]}
+{"argv": ["bench-cli", "--verbose", "pos14"]}
+{"argv": ["bench-cli", "--verbose", "pos15"]}
+{"argv": ["bench-cli", "pos16"]}
+{"argv": ["bench-cli", "pos0"]}
+{"argv": ["bench-cli", "-n", "pos1"]}
+{"argv": ["bench-cli", "-n", "pos2"]}
+{"argv": ["bench-cli", "--verbose", "pos3"]}
+{"argv": ["bench-cli", "--verbose", "pos4"]}
+{"argv": ["bench-cli", "54", "pos5"]}
+{"argv": ["bench-cli", "pos6"]}
+{"argv": ["bench-cli", "pos7"]}
+{"argv": ["bench-cli", "--verbose", "pos8"]}
+{"argv": ["bench-cli", "--verbose", "pos9"]}
+{"argv": ["bench-cli", "-n", "pos10"]}
+{"argv": ["bench-cli", "-n", "pos11"]}
+{"argv": ["bench-cli", "pos12", "extra"]}
+{"argv": ["bench-cli", "pos13"]}
+{"argv": ["bench-cli", "--verbose", "pos14"]}
+{"argv": ["bench-cli", "--verbose", "pos15", "extra"]}
+{"argv": ["bench-cli", "pos16"]}
+{"argv": ["bench-cli", "pos0"]}
+{"argv": ["bench-cli", "3", "pos1"]}
+{"argv": ["bench-cli", "48", "pos2"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos3"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos4"]}
+{"argv": ["bench-cli", "pos5"]}
+{"argv": ["bench-cli", "pos6"]}
+{"argv": ["bench-cli", "pos7"]}
+{"argv": ["bench-cli", "pos8"]}
+{"argv": ["bench-cli", "--verbose", "pos9"]}
+{"argv": ["bench-cli", "--verbose", "pos10"]}
+{"argv": ["bench-cli", "pos11"]}
+{"argv": ["bench-cli", "pos12"]}
+{"argv": ["bench-cli", "-n", "pos13"]}
+{"argv": ["bench-cli", "-n", "pos14"]}
+{"argv": ["bench-cli", "--verbose", "97", "pos15"]}
+{"argv": ["bench-cli", "--verbose", "42", "pos16"]}
+{"argv": ["bench-cli", "pos0", "extra"]}
+{"argv": ["bench-cli", "pos1"]}
+{"argv": ["bench-cli", "pos2"]}
+{"argv": ["bench-cli", "pos3", "extra"]}
+{"argv": ["bench-cli", "--verbose", "pos4"]}
+{"argv": ["bench-cli", "--verbose", "pos5"]}
+{"argv": ["bench-cli", "-n", "pos6"]}
+{"argv": ["bench-cli", "pos7"]}
+{"argv": ["bench-cli", "pos8"]}
+{"argv": ["bench-cli", "--verbose", "pos9"]}
+{"argv": ["bench-cli", "--verbose", "pos10"]}
+{"argv": ["bench-cli", "46", "pos11"]}
+{"argv": ["bench-cli", "91", "pos12"]}
+{"argv": ["bench-cli", "pos13"]}
+{"argv": ["bench-cli", "pos14"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos15"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos16"]}
+{"argv": ["bench-cli", "pos0"]}
+{"argv": ["bench-cli", "pos1"]}
+{"argv": ["bench-cli", "pos2", "extra"]}
+{"argv": ["bench-cli", "pos3"]}
+{"argv": ["bench-cli", "--verbose", "pos4"]}
+{"argv": ["bench-cli", "--verbose", "pos5", "extra"]}
+{"argv": ["bench-cli", "pos6"]}
+{"argv": ["bench-cli", "pos7"]}
+{"argv": ["bench-cli", "-n", "40", "pos8"]}
+{"argv": ["bench-cli", "-n", "85", "pos9"]}
+{"argv": ["bench-cli", "--verbose", "pos10"]}
+{"argv": ["bench-cli", "--verbose", "pos11"]}
+{"argv": ["bench-cli", "pos12"]}
+{"argv": ["bench-cli", "pos13"]}
+{"argv": ["bench-cli", "pos14"]}
+{"argv": ["bench-cli", "pos15"]}
+{"argv": ["bench-cli", "--verbose", "pos16"]}
+{"argv": ["bench-cli", "--verbose", "pos0"]}
+{"argv": ["bench-cli", "-n", "pos1"]}
+{"argv": ["bench-cli", "-n", "pos2"]}
+{"argv": ["bench-cli", "pos3"]}
+{"argv": ["bench-cli", "pos4"]}
+{"argv": ["bench-cli", "--verbose", "34", "pos5"]}
+{"argv": ["bench-cli", "--verbose", "79", "pos6"]}
+{"argv": ["bench-cli", "pos7", "extra"]}
+{"argv": ["bench-cli", "pos8"]}
+{"argv": ["bench-cli", "pos9"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos10"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos11"]}
+{"argv": ["bench-cli", "pos12"]}
+{"argv": ["bench-cli", "pos13"]}
+{"argv": ["bench-cli", "pos14"]}
+{"argv": ["bench-cli", "pos15"]}
+{"argv": ["bench-cli", "--verbose", "pos16"]}
+{"argv": ["bench-cli", "--verbose", "pos0"]}
+{"argv": ["bench-cli", "83", "pos1"]}
+{"argv": ["bench-cli", "28", "pos2"]}
+{"argv": ["bench-cli", "-n", "pos3"]}
+{"argv": ["bench-cli", "-n", "pos4"]}
+{"argv": ["bench-cli", "--verbose", "pos5"]}
+{"argv": ["bench-cli", "--verbose", "pos6"]}
+{"argv": ["bench-cli", "pos7"]}
+{"argv": ["bench-cli", "pos8"]}
+{"argv": ["bench-cli", "pos9", "extra"]}
+{"argv": ["bench-cli", "pos10"]}
+{"argv": ["bench-cli", "--verbose", "pos11"]}
+{"argv": ["bench-cli", "--verbose", "pos12", "extra"]}
+{"argv": ["bench-cli", "-n", "pos13"]}
+{"argv": ["bench-cli", "-n", "pos14"]}
+{"argv": ["bench-cli", "77", "pos15"]}
+{"argv": ["bench-cli", "22", "pos16"]}
+{"argv": ["bench-cli", "--verbose", "pos0"]}
+{"argv": ["bench-cli", "--verbose", "pos1"]}
+{"argv": ["bench-cli", "pos2"]}
+{"argv": ["bench-cli", "pos3"]}
+{"argv": ["bench-cli", "pos4"]}
+{"argv": ["bench-cli", "pos5"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos6"]}
+{"argv": ["bench-cli", "--verbose", "-n", "pos7"]}
+{"argv": ["bench-cli", "pos8"]}
+{"argv": ["bench-cli", "pos9"]}
+{"argv": ["bench-cli", "pos10"]}
+{"argv": ["bench-cli", "--verbose", "26", "pos11", "extra"]}
+{"argv": ["bench-cli", "--verbose", "71", "pos12"]}
+{"argv": ["bench-cli", "pos13"]}
+{"argv": ["bench-cli", "pos14", "extra"]}
+{"argv": ["bench-cli", "-n", "pos15"]}
+{"argv": ["bench-cli", "-n", "pos16"]}
+{"argv": ["bench-cli", "--verbose", "pos0"]}
+{"argv": ["bench-cli", "--verbose", "pos1"]}
+{"argv": ["bench-cli", "pos2"]}
+{"argv": ["bench-cli", "pos3"]}
+{"argv": ["bench-cli", "pos4"]}
+{"argv": ["bench-cli", "pos5"]}
+{"argv": ["bench-cli", "--verbose", "pos6"]}
+{"argv": ["bench-cli", "--verbose", "pos7"]}
+{"argv": ["bench-cli", "-n", "20", "pos8"]}
+{"argv": ["bench-cli", "-n", "65", "pos9"]}
+{"argv": ["bench-cli", "pos10"]}
+{"argv": ["bench-cli", "pos11"]}
+{"argv": ["bench-cli", "--verbose", "pos12"]}

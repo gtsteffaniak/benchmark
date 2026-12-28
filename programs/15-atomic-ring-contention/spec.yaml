@@ -1,0 +1,21 @@
+version: 1
+program: 15-atomic-ring-contention
+description: Mutex-protected bounded ring buffer transfers.
+
+result_line: "RESULT version={version} program={program} mode={mode} transfers={transfers} producers={producers} consumers={consumers} checksum={checksum}"
+
+defaults:
+  verify:
+    transfers: 100000
+    producers: 2
+    consumers: 2
+    capacity: 1024
+  bench:
+    transfers: 5000000
+    producers: 4
+    consumers: 4
+    capacity: 4096
+
+fixtures:
+  verify: null
+  bench: null

@@ -1,0 +1,17 @@
+version: 1
+program: 16-file-indexer-search
+description: Index corpus files and rank search queries.
+
+result_line: "RESULT version={version} program={program} mode={mode} files={files} queries={queries} checksum={checksum}"
+
+defaults:
+  verify:
+    files: 50
+    queries: 25
+  bench:
+    files: 2000
+    queries: 500
+
+fixtures:
+  verify: fixtures/corpus-tiny
+  bench: null

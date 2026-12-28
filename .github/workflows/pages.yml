@@ -1,0 +1,72 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    outputs:
+      is_main: ${{ steps.meta.outputs.is_main }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: harness/go.sum
+      - id: meta
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "is_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_main=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Stamp main site report
+        if: steps.meta.outputs.is_main == 'true'
+        run: go -C harness run ./cmd/bench-runner site --main --branch main --ref "${{ github.sha }}"
+      - name: Branch report vs main
+        if: steps.meta.outputs.is_main != 'true'
+        run: |
+          git fetch origin main
+          git show origin/main:site/data/report.json > /tmp/main-report.json
+          go -C harness run ./cmd/bench-runner site \
+            --baseline /tmp/main-report.json \
+            --branch "${{ github.ref_name }}" \
+            --ref "${{ github.sha }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-${{ github.ref_name }}
+          path: site/
+
+  deploy:
+    needs: site
+    if: needs.site.outputs.is_main == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-main
+          path: site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

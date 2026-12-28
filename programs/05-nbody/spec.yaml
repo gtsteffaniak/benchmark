@@ -1,0 +1,17 @@
+version: 1
+program: 05-nbody
+description: Five-body gravitational simulation with fixed timestep.
+
+result_line: "RESULT version={version} program={program} mode={mode} bodies={bodies} steps={steps} energy_checksum={checksum}"
+
+defaults:
+  verify:
+    bodies: 5
+    steps: 100000
+  bench:
+    bodies: 5
+    steps: 10000000
+
+fixtures:
+  verify: null
+  bench: null

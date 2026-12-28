@@ -1,0 +1,15 @@
+version: 1
+program: 17-lz77-compress
+description: LZ77 round-trip with CRC32 validation.
+
+result_line: "RESULT version={version} program={program} mode={mode} bytes={bytes} ratio_ppm={ratio_ppm} crc32={crc32} checksum={checksum}"
+
+defaults:
+  verify:
+    max_bytes: 524288
+  bench:
+    max_bytes: 20971520
+
+fixtures:
+  verify: fixtures/payload-tiny.bin
+  bench: null

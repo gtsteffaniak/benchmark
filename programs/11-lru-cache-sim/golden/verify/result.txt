@@ -1,0 +1,1 @@
+RESULT version=1 program=11-lru-cache-sim mode=verify ops=50000 hits=13474 evictions=16407 checksum=28ed5fde91edb73c

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Polyglot benchmark report</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="page-header">
+      <h1>Polyglot benchmark</h1>
+      <p id="subtitle" class="muted">Loading report…</p>
+    </header>
+    <nav class="app-nav" aria-label="Report views">
+      <button type="button" class="nav-btn" data-view="overview" aria-current="page">Overview</button>
+      <button type="button" class="nav-btn" data-view="tables">Tables</button>
+      <button type="button" class="nav-btn" data-view="graphs">Graphs</button>
+      <button type="button" class="nav-btn" data-view="versions">Version compare</button>
+      <button type="button" class="nav-btn" data-view="trends">Version trends</button>
+      <button type="button" class="nav-btn" data-view="matrix">Matrix</button>
+    </nav>
+    <main id="main" class="layout" tabindex="-1"></main>
+    <script src="vendor/chart.umd.min.js"></script>
+    <script src="version-labels.js"></script>
+    <script src="insights.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

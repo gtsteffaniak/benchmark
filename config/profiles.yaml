@@ -1,0 +1,71 @@
+schema: profiles/v1
+
+defaults:
+  warmup_rounds: 1
+  control_program: 01-hello-startup
+  control_lang: go
+  control_version: "1.22.12"
+
+profiles:
+  verify:
+    description: Fast correctness check with minimal samples.
+    samples_per_trial: 1
+    trials: 1
+    rounds: 1
+    interleave: false
+    include_controls: false
+    noise:
+      policy: ignore
+    thresholds:
+      wall_ms_p95_max: null
+      control_drift_ratio_max: null
+
+  explore:
+    description: Quick timing smoke with light statistical sampling.
+    samples_per_trial: 3
+    trials: 2
+    rounds: 1
+    interleave: true
+    include_controls: true
+    noise:
+      policy: warn
+      cv_warn_above: 0.08
+    thresholds:
+      wall_ms_p95_max: null
+      control_drift_ratio_max: 0.15
+
+  compare:
+    description: A/B style comparison with bootstrap confidence intervals.
+    samples_per_trial: 7
+    trials: 3
+    rounds: 2
+    interleave: true
+    include_controls: true
+    bootstrap:
+      resamples: 2000
+      confidence: 0.95
+    noise:
+      policy: reject
+      cv_reject_above: 0.12
+      mad_reject_above: 0.10
+    thresholds:
+      wall_ms_p95_max: null
+      control_drift_ratio_max: 0.10
+
+  full:
+    description: Production report run; strict noise rejection and control gating.
+    samples_per_trial: 11
+    trials: 5
+    rounds: 3
+    interleave: true
+    include_controls: true
+    bootstrap:
+      resamples: 5000
+      confidence: 0.95
+    noise:
+      policy: reject
+      cv_reject_above: 0.08
+      mad_reject_above: 0.06
+    thresholds:
+      wall_ms_p95_max: null
+      control_drift_ratio_max: 0.05
