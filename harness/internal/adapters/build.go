@@ -69,7 +69,7 @@ func localCppBuild(ctx context.Context, dir, bin, cxx string) error {
 		return err
 	}
 	src := filepath.Join(dir, "main.cpp")
-	return runCmd(ctx, dir, nil, cxx, "-std=c++20", "-O0", "-o", bin, src)
+	return runCmd(ctx, dir, nil, cxx, "-std=c++20", "-O0", "-pthread", "-o", bin, src)
 }
 
 func localJavaBuild(ctx context.Context, repoRoot, dir, classDir string) error {

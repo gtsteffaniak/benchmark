@@ -3,53 +3,121 @@ name: pages
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/pages.yml
+      - harness/scripts/pages_matrix.py
+      - harness/scripts/native-runtime.sh
+      - harness/internal/adapters/**
+      - harness/internal/runner/**
+      - config/toolchains.yaml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  site:
+  tools:
     runs-on: ubuntu-latest
     outputs:
-      is_main: ${{ steps.meta.outputs.is_main }}
+      languages: ${{ steps.inventory.outputs.languages }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: stable
           cache-dependency-path: harness/go.sum
-      - id: meta
+      - name: Build static runner and read toolchain inventory
+        id: inventory
         run: |
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            echo "is_main=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is_main=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Verify every configured version and generate the report
-        if: steps.meta.outputs.is_main == 'true'
-        run: |
+          CGO_ENABLED=0 go -C harness build -o ../bin/bench-runner ./cmd/bench-runner
           sudo apt-get update -qq
           sudo apt-get install -y python3-yaml
-          CGO_ENABLED=0 go -C harness build -o ../bin/bench-runner ./cmd/bench-runner
-          /usr/bin/python3 harness/scripts/pages_matrix.py
-      - name: Stamp main site report
-        if: steps.meta.outputs.is_main == 'true'
-        run: go -C harness run ./cmd/bench-runner site --main --branch main --ref "${{ github.sha }}"
-      - name: Branch report vs main
-        if: steps.meta.outputs.is_main != 'true'
-        run: |
-          git fetch origin main
-          git show origin/main:site/data/report.json > /tmp/main-report.json
-          go -C harness run ./cmd/bench-runner site \
-            --baseline /tmp/main-report.json \
-            --branch "${{ github.ref_name }}" \
-            --ref "${{ github.sha }}"
+          /usr/bin/python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, yaml
+          from pathlib import Path
+          languages = yaml.safe_load(Path("config/toolchains.yaml").read_text())["languages"]
+          Path("bin/languages.json").write_text(json.dumps(languages))
+          print("languages=" + json.dumps(list(languages)))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: site-${{ github.ref_name }}
+          name: bench-tools
+          path: bin/
+          retention-days: 1
+
+  prepare:
+    needs: tools
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(needs.tools.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bench-tools
+          path: bin
+      - name: Install toolchains and build all workloads
+        env:
+          LANGUAGE_ID: ${{ matrix.lang }}
+        run: |
+          chmod +x bin/bench-runner
+          python3 harness/scripts/pages_matrix.py prepare --lang "$LANGUAGE_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-${{ matrix.lang }}
+          path: bundles/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  site:
+    needs: [tools, prepare]
+    if: >-
+      !cancelled() && needs.tools.result == 'success' &&
+      (needs.prepare.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    outputs:
+      is_main: ${{ github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bench-tools
+          path: bin
+      - run: chmod +x bin/bench-runner
+      - uses: actions/download-artifact@v4
+        if: needs.prepare.result == 'success'
+        with:
+          pattern: prepared-*
+          merge-multiple: true
+          path: bundles
+      - name: Restore all runtimes and binaries before timing
+        if: needs.prepare.result == 'success'
+        run: python3 harness/scripts/pages_matrix.py restore
+      - name: Measure sequentially and validate the complete report
+        if: needs.prepare.result == 'success'
+        run: python3 harness/scripts/pages_matrix.py measure
+      - name: Stamp main site report
+        if: github.ref == 'refs/heads/main'
+        run: bin/bench-runner site --main --branch main --ref "$GITHUB_SHA"
+      - name: Branch report vs main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git show origin/main:site/data/report.json > /tmp/main-report.json
+          bin/bench-runner site --baseline /tmp/main-report.json --branch "$GITHUB_REF_NAME" --ref "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref == 'refs/heads/main' && 'site-main' || format('site-{0}', github.run_id) }}
           path: site/
 
   deploy:

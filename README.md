@@ -26,6 +26,10 @@ Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ 
 > **[📊 View the live benchmark report →](https://gtsteffaniak.github.io/benchmark/)**
 > Interactive charts, sortable tables, per-version comparisons, and a full program × toolchain matrix—rebuilt across all 33 toolchains × 18 workloads on every push to `main`.
 
+The Pages workflow builds the runner once and starts one preparation job per language from [the toolchain inventory](config/toolchains.yaml). Each job compiles the workloads for its versions and packages the binaries, build measurements and runtime dependencies. Java and Python retain their pinned runtime images. Native programs carry the shared libraries from their compiler images.
+
+One runner restores every bundle before starting the clock. It runs the 594 golden checks sequentially without compiling or pulling images. **Build times** come from the language jobs. **Elapsed time** covers the sequential verification phase. Missing or failed results block publication. Changes to the workflow and toolchain adapters also exercise this pipeline on pull requests without deploying.
+
 | Site view | What you get |
 |---|---|
 | **Overview** | Run summary (pass rate, coverage, elapsed time), machine & protocol cards, language/version filters, and bar charts for average warm runtime, dev build time, artifact size, cold start, and CPU % |

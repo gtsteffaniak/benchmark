@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import chdir
@@ -15,17 +16,27 @@ import pages_matrix as matrix
 
 
 class PagesMatrixTest(unittest.TestCase):
-    @unittest.skipUnless(os.getenv("GITHUB_ACTIONS"), "requires a disposable Docker runner")
-    def test_python_container(self):
-        inventory = yaml.safe_load(Path("config/toolchains.yaml").read_text())
-        versions = inventory["languages"]["python"]["versions"]
-        version = next(v for v in versions if not v.get("verify_pin"))
-        with tempfile.TemporaryDirectory() as tmp:
-            trials = matrix.measure("python", version, Path(tmp))
-        self.assertEqual(len(trials), 18)
-        for trial in trials:
-            self.assertEqual(trial["version"], version["id"])
-            self.assertTrue(trial["verify"]["ok"])
+    def test_prebuilt_requires_preparation(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            shutil.copytree(root / "config", "config")
+            program = "01-hello-startup"
+            shutil.copytree(root / "programs" / program, Path("programs") / program)
+            runner = str(root / matrix.RUNNER)
+            args = [runner, "verify", "--lang", "cpp", "--prog", program, "--stage"]
+            with self.assertRaises(subprocess.CalledProcessError):
+                matrix.run(*args, "prebuilt")
+            matrix.run(*args, "prepare")
+            metadata, = Path(".scratch").glob("cpp/*/*/prepared.json")
+            build = json.loads(metadata.read_text())
+            # A runtime job has no compiler and must retain the preparation timing.
+            with patch.dict(os.environ, PATH=""):
+                matrix.run(*args, "prebuilt")
+            trials = [json.loads(p.read_text()) for p in Path("results").glob("*/trials.jsonl")]
+            verified, = [t for t in trials if t["status"] == "ok"]
+            self.assertTrue(verified["verify"]["ok"])
+            self.assertEqual(verified["timing"]["build_wall_ns"], build["BuildWallNS"])
+            self.assertEqual(verified["timing"]["artifact_bytes"], build["ArtifactBytes"])
 
     def test_full_report(self):
         root = Path(__file__).resolve().parents[2]
@@ -34,12 +45,13 @@ class PagesMatrixTest(unittest.TestCase):
             runner = str(root / matrix.RUNNER)
             programs = yaml.safe_load(Path("config/programs.yaml").read_text())["programs"]
 
-            def fake_measure(lang, version, output):
+            def fake_measure(lang, version, output, phase):
+                self.assertEqual(phase, "prebuilt")
                 return [dict(lang=lang, version=version["id"], program=p["id"], status="ok",
                              verify={"ok": True}, timing={"wall_ns": [1000000]}) for p in programs]
 
-            with patch.object(matrix, "RUNNER", runner), patch.object(matrix, "measure", fake_measure):
-                matrix.main()
+            with patch.object(matrix, "RUNNER", runner), patch.object(matrix, "stage", fake_measure):
+                matrix.measure(yaml.safe_load(Path("config/toolchains.yaml").read_text())["languages"])
             report = json.loads(Path("site/data/report.json").read_text())
             self.assertEqual(report["summary"]["toolchains_measured"], 33)
             self.assertEqual(report["summary"]["passed"], 594)

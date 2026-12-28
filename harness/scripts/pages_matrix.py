@@ -1,5 +1,6 @@
-"""Run the entire Pages matrix sequentially on one fresh Linux CI host."""
+"""Prepare one language per CI job, then verify all versions on a single host."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -7,44 +8,78 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-import yaml
-
 RUNNER = "bin/bench-runner"
+BUNDLES = Path("bundles")
+NATIVE = {"cpp", "rust", "go"}
 
 
 def run(*args):
     subprocess.run(args, check=True)
 
 
-def measure(lang, version, output):
+def runtime_image(lang, version):
+    if lang in NATIVE:
+        return f"bench-runtime/{lang}:{version['id']}"
+    return version["image"]
+
+
+def stage(lang, version, output, phase):
     for path in ("results", ".scratch"):
         Path(path).mkdir(exist_ok=True)
-    image = version["image"]
-    if version.get("derived"):
-        run("docker", "build", "-f", version["dockerfile"], "-t", image, ".")
-    else:
-        run("docker", "pull", image)
-    try:
-        # Keep the compiler cache within one version. Override the derived
-        # Rust image's shell entrypoint and prevent Go toolchain auto-upgrades.
-        run("docker", "run", "--rm", "--network=none", "-e", "GOTOOLCHAIN=local",
-            "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
-            "--tmpfs", "/run/lock/benchmarks:mode=1777",
-            "-v", f"{Path.cwd()}:/work:ro", "-v", f"{output}:/work/results",
-            "--tmpfs", "/work/.scratch:exec,mode=1777", "-w", "/work",
-            "--entrypoint", f"/work/{RUNNER}", image,
-            "verify", "--profile", "full", "--lang", lang, "--ver", version["id"])
-        trials, = output.glob("*/trials.jsonl")
-        return [json.loads(line) for line in trials.read_text().splitlines()]
-    except subprocess.CalledProcessError:
-        for path in output.glob("*/trials.jsonl"):
-            for trial in map(json.loads, path.read_text().splitlines()):
-                if trial["status"] != "ok":
-                    print(cell(trial), trial.get("error", trial["status"]), flush=True)
-        raise
-    finally:
-        # The hosted runner cannot keep all compiler images on disk.
-        run("docker", "image", "rm", image)
+    preparing = phase == "prepare"
+    image = version["image"] if preparing else runtime_image(lang, version)
+    access = "rw" if preparing else "ro"
+    run("docker", "run", "--rm", "--pull=never", "--network=none",
+        "-e", "GOTOOLCHAIN=local", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+        "--tmpfs", "/run/lock/benchmarks:mode=1777", "--tmpfs", "/tmp:exec,mode=1777",
+        "-v", f"{Path.cwd()}:/work:ro", "-v", f"{output}:/work/results",
+        "-v", f"{Path.cwd()}/.scratch:/work/.scratch:{access}", "-w", "/work",
+        "--entrypoint", f"/work/{RUNNER}", image, "verify", "--stage", phase,
+        "--profile", "full", "--lang", lang, "--ver", version["id"])
+    trials, = output.glob("*/trials.jsonl")
+    return [json.loads(line) for line in trials.read_text().splitlines()]
+
+
+def prepare(lang, versions):
+    BUNDLES.mkdir(exist_ok=True)
+    for version in versions:
+        image = version["image"]
+        print(f"::group::Prepare {lang} {version['id']}", flush=True)
+        if version.get("derived"):
+            run("docker", "build", "-f", version["dockerfile"], "-t", image, ".")
+        else:
+            run("docker", "pull", image)
+        with tempfile.TemporaryDirectory() as tmp:
+            stage(lang, version, Path(tmp), "prepare")
+            if lang in NATIVE:
+                # Keep each compiler's own libc and C++ runtime, without shipping
+                # the compiler or requiring it on the measurement host.
+                archive = Path(tmp) / "runtime.tar"
+                with archive.open("wb") as stream:
+                    subprocess.run([
+                        "docker", "run", "--rm", "--network=none", "-v", f"{Path.cwd()}:/work:ro",
+                        "--entrypoint", "/bin/bash", image, "/work/harness/scripts/native-runtime.sh",
+                        f"/work/.scratch/{lang}/{version['id']}",
+                    ], stdout=stream, check=True)
+                run("docker", "import", archive, runtime_image(lang, version))
+                run("docker", "image", "rm", image)
+        print("::endgroup::", flush=True)
+
+    # Save related images together so shared layers are transferred only once.
+    images = [runtime_image(lang, v) for v in versions]
+    run("bash", "-o", "pipefail", "-c", 'docker save "$@" | zstd -T0 -3 > "$0"',
+        BUNDLES / f"{lang}.images.tar.zst", *images)
+    run("tar", "--zstd", "-cf", BUNDLES / f"{lang}.builds.tar.zst", f".scratch/{lang}")
+
+
+def restore(inventory):
+    for lang in inventory:
+        images = BUNDLES / f"{lang}.images.tar.zst"
+        builds = BUNDLES / f"{lang}.builds.tar.zst"
+        run("docker", "load", "-i", images)
+        run("tar", "--zstd", "-xf", builds)
+        images.unlink()
+        builds.unlink()
 
 
 def cell(row):
@@ -69,16 +104,15 @@ def assemble(plan, trials):
     (directory / "manifest.json").write_text(json.dumps(plan))
 
 
-def main():
+def measure(inventory):
     plan = json.loads(subprocess.check_output([RUNNER, "plan", "--profile", "full"]))
-    inventory = yaml.safe_load(Path("config/toolchains.yaml").read_text())
     trials = []
-    for lang, spec in inventory["languages"].items():
+    for lang, spec in inventory.items():
         for version in spec["versions"]:
             print(f"::group::{lang} {version['id']}", flush=True)
             try:
                 with tempfile.TemporaryDirectory() as output:
-                    trials.extend(measure(lang, version, Path(output)))
+                    trials.extend(stage(lang, version, Path(output), "prebuilt"))
             except (subprocess.CalledProcessError, ValueError) as error:
                 print(f"::error::{error}", flush=True)
             finally:
@@ -91,4 +125,14 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=["prepare", "restore", "measure"])
+    parser.add_argument("--lang")
+    args = parser.parse_args()
+    languages = json.loads(Path("bin/languages.json").read_text())
+    if args.command == "prepare":
+        prepare(args.lang, languages[args.lang]["versions"])
+    elif args.command == "restore":
+        restore(languages)
+    else:
+        measure(languages)

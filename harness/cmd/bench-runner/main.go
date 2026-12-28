@@ -57,6 +57,7 @@ type planCmd struct {
 
 type verifyCmd struct {
 	profileFlags
+	Stage string `default:"verify" enum:"verify,prepare,prebuilt" help:"Build and verify, prepare artifacts only, or verify prepared artifacts."`
 }
 
 type benchCmd struct {
@@ -135,7 +136,7 @@ func (fixturesCmd) Run(c *CLI) error {
 }
 
 func (v *verifyCmd) Run(c *CLI) error {
-	return runProfile(c, v.profileFlags, "verify", true)
+	return runProfile(c, v.profileFlags, v.Stage, true)
 }
 
 func (b *benchCmd) Run(c *CLI) error {
@@ -327,20 +328,26 @@ func runBench(repoRoot, mode string, opts planner.Options, verifyOnly bool) erro
 					trial.Error = verr.Error()
 				} else {
 					runCtx, cancel := context.WithTimeout(ctx, time.Duration(prog.TimeoutSec)*time.Second)
-					trial, _ = runner.VerifyCell(runCtx, runner.VerifyOptions{
+					var verifyErr error
+					trial, verifyErr = runner.VerifyCell(runCtx, runner.VerifyOptions{
 						RepoRoot: repoRoot,
 						Cell:     cell,
 						Prog:     prog,
 						Ver:      ver,
+						Stage:    mode,
 					})
+					if verifyErr != nil {
+						trial.Error = verifyErr.Error()
+					}
 					trial.ManifestID = plan.Manifest.ID
 					trial.TrialIndex = i
 					cancel()
 				}
 			}
-			if trial.Status == "ok" {
+			if trial.Status == "ok" || (mode == "prepare" && trial.Status == "prepared") {
 				okN++
 			} else {
+				fmt.Fprintf(os.Stderr, "%s %s %s: %s\n", cell.Lang, cell.Version, cell.Program, trial.Error)
 				failN++
 			}
 		}
@@ -366,10 +373,10 @@ func runBench(repoRoot, mode string, opts planner.Options, verifyOnly bool) erro
 	}
 	_ = storage.WriteJSONAtomic(storage.ManifestPath(resDir, plan.Manifest.ID), plan.Manifest)
 	_ = storage.WriteBundleMarker(storage.BundleDir(resDir, plan.Manifest.ID), plan.Manifest)
-	fmt.Printf("manifest %s matrix=%d profile=%s verify_ok=%d verify_failed=%d\n",
-		plan.Manifest.ID, len(plan.Manifest.Matrix), plan.Manifest.Profile, okN, failN)
+	fmt.Printf("manifest %s matrix=%d profile=%s %s_ok=%d %s_failed=%d\n",
+		plan.Manifest.ID, len(plan.Manifest.Matrix), plan.Manifest.Profile, mode, okN, mode, failN)
 	if verifyOnly && failN > 0 {
-		return fmt.Errorf("%d verify failures", failN)
+		return fmt.Errorf("%d %s failures", failN, mode)
 	}
 	return nil
 }
