@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 	"github.com/gtsteffaniak/benchmark/harness/internal/docker"
@@ -22,7 +23,7 @@ type LaunchRequest struct {
 
 type Adapter interface {
 	Probe(ctx context.Context, ver config.VersionEntry) error
-	Build(ctx context.Context, req LaunchRequest) (string, error)
+	Build(ctx context.Context, req LaunchRequest) (string, time.Duration, error)
 	LaunchArgs(req LaunchRequest, built string) []string
 }
 

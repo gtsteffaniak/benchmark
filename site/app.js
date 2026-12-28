@@ -6,16 +6,15 @@
 
   const languageName = (lang) => ({ cpp: "C++", go: "Go", rust: "Rust", java: "Java", python: "Python" })[lang] || lang;
 
-  const VIEWS = ["overview", "tables", "graphs", "versions", "trends", "matrix"];
+  const VIEWS = ["overview", "tables", "graphs", "versions", "trends"];
 
   const METRICS = [
-    { id: "runtime", label: "Run time (warm)", pick: (r) => L.runtimeMs && L.runtimeMs(r) },
-    { id: "median_wall_ms", label: "Elapsed time, median (ms)", pick: (r) => r.median_wall_ms },
+    { id: "runtime", label: "Median run time (ms)", pick: L.runtimeMs },
     { id: "p95_wall_ms", label: "Elapsed time, P95 (ms)", pick: (r) => r.p95_wall_ms },
-    { id: "startup_ms", label: "Startup (ms)", pick: (r) => r.startup_ms },
-    { id: "build_dev_ms", label: "Dev build (ms)", pick: (r) => r.build_dev_ms },
+    { id: "startup_ms", label: "Startup check (ms)", pick: L.runtimeMs },
+    { id: "build_dev_ms", label: "Build time (ms)", pick: (r) => r.lang === "python" ? null : r.build_dev_ms },
     { id: "artifact_dev_kb", label: "Artifact (KiB)", pick: (r) => r.artifact_dev_kb },
-    { id: "median_user_ms", label: "User CPU (ms)", pick: (r) => r.median_user_ms },
+    { id: "median_cpu_ms", label: "Total CPU time (ms)", pick: L.cpuMs },
     { id: "cpu_pct", label: "CPU %", pick: (r) => r.cpu_pct },
   ];
 
@@ -33,7 +32,7 @@
     graphs: {
       metric: "runtime",
       category: "",
-      showAll: false,
+      showAll: true,
       sortAsc: true,
     },
     versions: {},
@@ -68,7 +67,8 @@
 
   function numericOrDash(value, digits) {
     if (value == null || Number.isNaN(Number(value))) return "—";
-    return Number(value).toFixed(digits);
+    const n = Number(value);
+    return n && Math.abs(n) < 10 ** -digits ? n.toPrecision(2) : n.toFixed(digits);
   }
 
   function formatTime(iso) {
@@ -280,12 +280,13 @@
       state.tables.langs = new Set(langs.split(",").filter(Boolean));
       state.tables.langsTouched = true;
     }
-    state.graphs.metric = params.get("metric") || "runtime";
+    const metric = params.get("metric");
+    state.graphs.metric = METRICS.some((m) => m.id === metric) ? metric : "runtime";
     state.graphs.category = params.get("gcat") || "";
-    state.graphs.showAll = params.get("allgraphs") === "1";
+    state.graphs.showAll = params.get("allgraphs") !== "0";
     state.graphs.sortAsc = params.get("gsort") !== "desc";
-    state.versionCompareLang = params.get("vclang") || state.versionCompareLang;
-    state.trendsLang = params.get("tlang") || state.trendsLang;
+    state.versionCompareLang = params.get("vclang") || "go";
+    state.trendsLang = params.get("tlang") || "go";
     state.tables.sortKey = params.get("sort") || state.tables.sortKey;
     state.tables.sortDir = params.get("dir") === "desc" ? -1 : 1;
     if (state.report && BI.parseVersionSelection) {
@@ -309,7 +310,7 @@
     }
     if (state.graphs.metric !== "runtime") params.set("metric", state.graphs.metric);
     if (state.graphs.category) params.set("gcat", state.graphs.category);
-    if (state.graphs.showAll) params.set("allgraphs", "1");
+    if (!state.graphs.showAll) params.set("allgraphs", "0");
     if (!state.graphs.sortAsc) params.set("gsort", "desc");
     if (state.versionCompareLang && state.versionCompareLang !== "go") params.set("vclang", state.versionCompareLang);
     if (state.trendsLang && state.trendsLang !== "go") params.set("tlang", state.trendsLang);
@@ -407,12 +408,12 @@
     }
   }
 
-  function versionPickerUI() {
+  function versionPickerUI(activeLang) {
     const report = state.report;
-    const catalog = measuredToolchains(report);
+    const catalog = measuredToolchains(report).filter((t) => !activeLang || t.lang === activeLang);
     const langs = [...new Set(catalog.map((t) => t.lang))].sort();
     const wrap = el("details", { className: "version-toolbar" });
-    wrap.open = state.versionsOpen || false;
+    wrap.open = state.versionsOpen ?? !!activeLang;
     wrap.ontoggle = () => { if (wrap.isConnected) state.versionsOpen = wrap.open; };
     const selected = catalog.filter((t) => versionIsSelected(t.lang, t.version_id)).length;
     wrap.appendChild(el("summary", { text: `Versions · ${selected} of ${catalog.length} selected` }));
@@ -421,8 +422,24 @@
       row.appendChild(
         el("span", { className: "version-lang-label", text: languageName(lang), style: `color:${L.langColor ? L.langColor(lang) : ""}` }),
       );
+      const versions = catalog.filter((t) => t.lang === lang);
+      const actions = el("div", { className: "version-actions" });
+      for (const action of ["All", "Latest", "None"]) {
+        const button = el("button", {
+          type: "button", text: action, "aria-label": `${languageName(lang)} versions, ${action}`,
+          title: action === "Latest" ? versions[0].version_id : action,
+        });
+        button.addEventListener("click", () => {
+          const chosen = action === "All" ? versions : action === "Latest" ? versions.slice(0, 1) : [];
+          state.versions[lang] = new Set(chosen.map((v) => v.version_id));
+          writeStateToUrl();
+          render();
+        });
+        actions.appendChild(button);
+      }
+      row.appendChild(actions);
       const pills = el("div", { className: "version-pills" });
-      for (const t of measuredToolchains(report).filter((x) => x.lang === lang)) {
+      for (const t of versions) {
         const on = versionIsSelected(lang, t.version_id);
         const btn = el("button", {
           type: "button",
@@ -581,7 +598,7 @@
       );
       grid.appendChild(card);
     }
-    return el("section", { className: "panel" }, el("h2", { text: "KPI winners" }), el("p", { className: "muted", text: "Programs where this language had the lowest warm runtime (Java uses warm_wall_ms)." }), grid);
+    return el("section", { className: "panel" }, el("h2", { text: "KPI winners" }), el("p", { className: "muted", text: "Programs where this language had the lowest median run time." }), grid);
   }
 
   function renderDonuts(report) {
@@ -651,7 +668,7 @@
       "section",
       { className: "panel" },
       el("h2", { text: "Language comparison" }),
-      el("p", { className: "muted", text: "Geometric mean of per-program warm runtime, build time, and artifact size (lower is better for each; normalized per metric)." }),
+      el("p", { className: "muted", text: "Geometric mean of per-program median run time, build time, and artifact size (lower is better for each; normalized per metric)." }),
       el("div", { className: "chart-box" }, canvas),
     );
 
@@ -749,8 +766,11 @@
       el("div", { className: "chart-box" }, canvas),
     );
     const rows = filteredOkRows(state.report);
-    const metricId = title.toLowerCase().includes("build") ? "build_dev_ms" : null;
-    const avgs = BI.avgByLang ? BI.avgByLang(rows, pick, metricId) : new Map();
+    const avgs = BI.avgByLang(rows, pick);
+    if (!avgs.size) {
+      section.querySelector(".chart-box").replaceWith(el("p", { className: "hint", text: "No applicable measurements for this selection." }));
+      return section;
+    }
     let langs = [...avgs.keys()];
     const labels0 = langs.map(languageName);
     const data0 = langs.map((l) => avgs.get(l));
@@ -780,6 +800,40 @@
     return section;
   }
 
+  function methodology(report) {
+    const section = el("details", { className: "panel methodology" },
+      el("summary", { text: "Methodology" }));
+    const setup = new Map();
+    for (const r of okRows(report)) {
+      if (r.lang === "go" && r.import_setup_ms > 0) {
+        setup.set(r.version, (setup.get(r.version) || 0) + r.import_setup_ms);
+      }
+    }
+    section.append(
+      el("h3", { text: "Build time" }),
+      el("p", { text: "Pages prepares each toolchain before timing the compiler command. The container runs offline. Downloads, file setup and packaging are excluded. Native builds include linking." }),
+      el("p", { text: "Go compiles standard-library imports separately so the first program to use a package does not pay for it in the chart. Rust and Java use installed libraries. C++ processes headers during compilation. Python has no build step." }),
+      el("p", { text: "Each language builds on its own runner. Rust uses -O and C++ uses -O0. Compare these specific commands with those differences in mind." }),
+    );
+    if (setup.size) {
+      section.append(el("h3", { text: "Go import preparation outside the build timer" }),
+        el("p", { text: "Total across all workloads for each version, including cache checks. Packages are reused within a version." }));
+      const totals = el("dl", { className: "kv" });
+      for (const [version, ms] of setup) {
+        totals.append(el("dt", { text: `Go ${version}` }), el("dd", { text: `${numericOrDash(ms, 1)} ms` }));
+      }
+      section.append(totals);
+    }
+    section.append(el("h3", { text: "Run time" }),
+      el("p", { text: "The same host runs one program at a time. Each sample includes process startup through exit, including JVM startup. The hello program measures a minimal launch and is never subtracted from another workload." }),
+      el("p", { text: "Workload categories describe the task. Memory allocation means creating and discarding objects. The metric tells you what the chart measures." }));
+    const protocol = report.protocol;
+    if (protocol?.samples_per_trial) {
+      section.append(el("p", { text: `${protocol.warmup_rounds ?? 0} discarded launches and ${protocol.samples_per_trial} measured launches per result. Charts use the median by default.` }));
+    }
+    return section;
+  }
+
   function renderOverview(main) {
     const [summary, machine] = renderRunSummary();
     main.appendChild(summary);
@@ -787,15 +841,16 @@
     const charts = el("div", { className: "overview-charts" });
     main.appendChild(charts);
     charts.append(
-      langAvgChart("Average run time", "ms", L.runtimeMs, "Warm time across selected workloads and versions."),
+      langAvgChart("Average run time", "ms", L.runtimeMs, "Mean of per-workload medians, including process startup."),
       langAvgChart("Average build time", "ms", (r) => r.lang === "python" ? null : r.build_dev_ms,
-        "Fresh builds only. Python has no compile step."),
+        "Compiler command including native linking. See Methodology below for Go preparation costs."),
       langAvgChart("Average artifact size", "KiB", (r) => r.artifact_dev_kb,
         "Native binaries, Java class files or Python source. Excludes shared libraries."),
-      langAvgChart("Average startup time", "ms", (r) => r.startup_ms ?? (r.program === "01-hello-startup" ? r.median_wall_ms : null),
-        "Reported startup time or the hello workload when unavailable."),
+      langAvgChart("Average startup time", "ms", (r) => r.program === "01-hello-startup" ? L.runtimeMs(r) : null,
+        "Only the hello workload, from process launch to exit."),
       langAvgChart("Average CPU use", "%", (r) => r.cpu_pct, "User and system CPU time as a share of elapsed time."),
     );
+    main.appendChild(methodology(state.report));
     if (machine) main.appendChild(machine);
     const cmp = renderKeyDifferences(state.report);
     if (cmp) main.appendChild(cmp);
@@ -806,13 +861,13 @@
     return state.tables.langs.has(lang);
   }
 
-  function langPickerUI() {
+  function langPickerUI(selectionKey) {
     const report = state.report;
     const langs = measuredLangs(report);
     const pills = el("div", { className: "lang-pills" });
     pills.appendChild(el("span", { className: "muted", text: "Languages" }));
     for (const lang of langs) {
-      const on = langIsOn(report, lang);
+      const on = selectionKey ? state[selectionKey] === lang : langIsOn(report, lang);
       const btn = el("button", {
         type: "button",
         className: `pill${on ? " active" : ""}`,
@@ -821,15 +876,29 @@
         style: `color:${L.langColor ? L.langColor(lang) : ""}`,
       });
       btn.addEventListener("click", () => {
-        state.tables.langsTouched = true;
-        ensureLangDefaults(report);
-        if (state.tables.langs.has(lang)) state.tables.langs.delete(lang);
-        else state.tables.langs.add(lang);
+        if (selectionKey) {
+          state[selectionKey] = lang;
+        } else {
+          state.tables.langsTouched = true;
+          if (state.tables.langs.has(lang)) state.tables.langs.delete(lang);
+          else state.tables.langs.add(lang);
+        }
         writeStateToUrl();
         render();
       });
       pills.appendChild(btn);
     }
+    const reset = el("button", { type: "button", className: "reset-chips", text: "Reset", title: "Reset languages and versions" });
+    reset.addEventListener("click", () => {
+      state.tables.langsTouched = false;
+      state.tables.langs = new Set(langs);
+      state.versions = {};
+      state.versionCompareLang = state.trendsLang = langs.includes("go") ? "go" : langs[0];
+      ensureVersionDefaults(report);
+      writeStateToUrl();
+      render();
+    });
+    pills.appendChild(reset);
     return pills;
   }
 
@@ -874,9 +943,8 @@
     return langIsOn(state.report, lang);
   }
 
-  function filtersToolbar() {
-    const singleLanguage = state.view === "versions" || state.view === "trends";
-    return el("div", { className: "filter-stack" }, singleLanguage ? null : langPickerUI(), versionPickerUI());
+  function filtersToolbar(selectionKey) {
+    return el("div", { className: "filter-stack" }, langPickerUI(selectionKey), versionPickerUI(state[selectionKey]));
   }
 
   function filteredPrograms(report) {
@@ -901,13 +969,11 @@
       "Category",
       "Lang",
       "Toolchain",
-      "Run (warm ms)",
       "Elapsed median (ms)",
       "Elapsed P95 (ms)",
-      "Startup (ms)",
       "Build (ms)",
       "Artifact (KiB)",
-      "User CPU (ms)",
+      "Total CPU (ms)",
       "CPU %",
       "Δ%",
     ];
@@ -917,7 +983,6 @@
         Category: "category",
         Lang: "lang",
         Toolchain: "version",
-        "Run (warm ms)": "runtime",
         "Elapsed median (ms)": "median_wall_ms",
         "Build (ms)": "build_dev_ms",
         "Artifact (KiB)": "artifact_dev_kb",
@@ -951,21 +1016,19 @@
           el("td", { text: L.categoryLabel ? L.categoryLabel(p.category || r?.category) : escapeCell(p.category) }),
           el("td", { text: languageName(tc.lang) }),
           el("td", { text: label, title: tc.version_id }),
-          el("td", { text: r ? numericOrDash(r.warm_wall_ms ?? L.runtimeMs?.(r), 2) : "—" }),
-          el("td", { text: r ? numericOrDash(r.median_wall_ms, 2) : "—" }),
+          el("td", { text: numericOrDash(L.runtimeMs(r), 2) }),
           el("td", { text: r ? numericOrDash(r.p95_wall_ms, 2) : "—" }),
-          el("td", { text: r ? numericOrDash(r.startup_ms, 2) : "—" }),
-          el("td", { text: r ? numericOrDash(r.build_dev_ms, 2) : "—" }),
+          el("td", { text: r.lang === "python" ? "N/A" : numericOrDash(r.build_dev_ms, 2) }),
           el("td", { text: r ? numericOrDash(r.artifact_dev_kb, 1) : "—" }),
-          el("td", { text: r ? numericOrDash(r.median_user_ms, 2) : "—" }),
+          el("td", { text: r ? numericOrDash(L.cpuMs(r), 2) : "—" }),
           el("td", { text: r ? numericOrDash(r.cpu_pct, 1) : "—" }),
-          el("td", { text: r && r.delta_pct != null ? numericOrDash(r.delta_pct, 1) : "—" }),
+          el("td", { text: r.delta_pct != null ? numericOrDash(r.delta_pct, 1) : "No baseline" }),
         ),
       );
     }
     table.appendChild(tbody);
     main.appendChild(
-      el("section", { className: "panel" }, el("h2", { text: "Full results" }), el("div", { className: "table-wrap" }, table)),
+      el("section", { className: "panel" }, el("h2", { text: "Full results" }), el("p", { className: "muted", text: "Run time includes process startup. Python has no build step. Deltas require a matching baseline." }), el("div", { className: "table-wrap" }, table)),
     );
   }
 
@@ -978,6 +1041,7 @@
       METRICS.map((m) => ({ value: m.id, label: m.label, selected: m.id === state.graphs.metric })),
       (value) => {
         state.graphs.metric = value;
+        if (value === "startup_ms") state.graphs.category = "";
         writeStateToUrl();
         render();
       },
@@ -1016,7 +1080,7 @@
       "div",
       { className: "filter-bar" },
       el("label", {}, "Metric", metricSel),
-      el("label", {}, "Category", catSel),
+      state.graphs.metric === "startup_ms" ? null : el("label", {}, "Workload category", catSel),
       sortToggle,
       allToggle,
     );
@@ -1024,13 +1088,23 @@
 
   function renderOneProgramGraph(programId, pick, container) {
     const report = state.report;
-    const rows = filteredOkRows(report).filter((r) => r.program === programId);
+    const rows = filteredOkRows(report).filter((r) => r.program === programId && Number.isFinite(pick(r)) && pick(r) > 0);
+    if (!rows.length) {
+      container.appendChild(el("p", { className: "hint", text: "No applicable measurements for this selection." }));
+      return;
+    }
     const labels = rows.map((r) => (L.rowVersionLabel ? L.rowVersionLabel(r) : `${r.lang} ${r.version}`));
     const data = rows.map((r) => pick(r));
     const colors = rows.map((r) => (L.langColor ? L.langColor(r.lang) : "#94a3b8"));
     const sorted = sortBarSeries(labels, data, colors, state.graphs.sortAsc);
     const canvas = el("canvas", {});
     container.appendChild(canvas);
+    const values = el("details", { className: "graph-values" }, el("summary", { text: `View ${rows.length} values` }));
+    const list = el("dl", { className: "kv" });
+    sorted.labels.forEach((label, i) => list.append(
+      el("dt", { text: label }), el("dd", { text: numericOrDash(sorted.data[i], 3) })));
+    values.appendChild(list);
+    container.after(values);
     registerChart({
       canvas,
       config: {
@@ -1053,21 +1127,34 @@
     const report = state.report;
     const pick = metricPick(state.graphs.metric);
     let programs = programCatalog(report);
-    if (state.graphs.category) {
+    if (state.graphs.metric === "startup_ms") {
+      programs = programs.filter((p) => p.id === "01-hello-startup");
+    } else if (state.graphs.category) {
       programs = programs.filter((p) => p.category === state.graphs.category);
     }
 
+    const help = {
+      runtime: "Each run starts a new process. The median includes startup, the workload and shutdown.",
+      startup_ms: "The hello program prints a greeting and exits. Its duration is a startup check for each version.",
+      build_dev_ms: "Compiler command with dependencies ready. Native builds include linking. Python has no build step. See Methodology on Overview.",
+      median_cpu_ms: "Median user and system CPU time combined.",
+      p95_wall_ms: "95th percentile of process durations. With three samples this is the longest run.",
+      cpu_pct: "User and system CPU time divided by elapsed time. Multiple cores can push this above 100%.",
+      artifact_dev_kb: "Size of the executable, Java classes or Python source.",
+    };
+    main.appendChild(el("p", { className: "muted", text: help[state.graphs.metric] }));
     if (state.graphs.showAll) {
       const grid = el("div", { className: "graph-grid" });
       for (const p of programs) {
         const cell = el("div", { className: "graph-cell" });
-        cell.appendChild(el("h4", { text: `${p.id} (${L.categoryLabel ? L.categoryLabel(p.category) : p.category})` }));
+        cell.appendChild(el("h4", { text: p.id }));
+        cell.appendChild(el("span", { className: "muted", text: `Workload · ${L.categoryLabel(p.category)}` }));
         const box = el("div", { className: "chart-box" });
         cell.appendChild(box);
-        renderOneProgramGraph(p.id, pick, box);
         grid.appendChild(cell);
       }
       main.appendChild(el("section", { className: "panel" }, el("h2", { text: metricLabel(state.graphs.metric) }), grid));
+      grid.querySelectorAll(".chart-box").forEach((box, i) => renderOneProgramGraph(programs[i].id, pick, box));
       return;
     }
 
@@ -1076,79 +1163,38 @@
       return;
     }
     const p = programs[0];
-    const canvas = el("canvas", { id: "graph-primary" });
     const box = el("div", { className: "chart-box" });
-    box.appendChild(canvas);
-    main.appendChild(
-      el(
-        "section",
-        { className: "panel" },
-        el("h2", { text: `${metricLabel(state.graphs.metric)} — ${p.id}` }),
-        el("p", { className: "muted", text: "Enable “Show all program graphs” for the full grid, or narrow by category." }),
-        box,
-      ),
-    );
-    const rows = filteredOkRows(report).filter((r) => r.program === p.id);
-    const labels = rows.map((r) => (L.rowVersionLabel ? L.rowVersionLabel(r) : `${r.lang} ${r.version}`));
-    const data = rows.map((r) => pick(r));
-    const colors = rows.map((r) => (L.langColor ? L.langColor(r.lang) : "#94a3b8"));
-    const sorted = sortBarSeries(labels, data, colors, state.graphs.sortAsc);
-    registerChart({
-      canvas,
-      config: {
-        type: "bar",
-        data: {
-          labels: sorted.labels,
-          datasets: [
-            {
-              data: sorted.data,
-              backgroundColor: sorted.colors,
-              borderRadius: 4,
-            },
-          ],
-        },
-        options: chartBaseOptions({
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } },
-        }),
-      },
-    });
+    main.appendChild(el("section", { className: "panel" },
+      el("h2", { text: `${metricLabel(state.graphs.metric)} — ${p.id}` }), box));
+    renderOneProgramGraph(p.id, pick, box);
   }
 
   function renderVersionCompare(main) {
     const report = state.report;
-    main.appendChild(filtersToolbar());
     const catalog = measuredToolchains(report);
-    const langs = [...new Set(catalog.map((t) => t.lang))].sort();
-    const lang = state.versionCompareLang && langs.includes(state.versionCompareLang) ? state.versionCompareLang : langs[0];
+    const langs = measuredLangs(report);
+    const lang = langs.includes(state.versionCompareLang) ? state.versionCompareLang : langs[0];
     state.versionCompareLang = lang;
-
-    const langSel = styledSelect(
-      { id: "vclang" },
-      langs.map((l) => ({ value: l, label: languageName(l), selected: l === lang })),
-      (value) => {
-        state.versionCompareLang = value;
-        writeStateToUrl();
-        render();
-      },
-    );
-
+    main.appendChild(filtersToolbar("versionCompareLang"));
+    if (!state.versions[lang]?.size) {
+      main.appendChild(el("p", { className: "muted", text: "Select at least one version to show results." }));
+      return;
+    }
     const panel = el("section", { className: "panel" });
-    panel.appendChild(el("h2", { text: "Same language, different versions" }));
+    panel.appendChild(el("h2", { text: `${languageName(lang)} · Median run time (ms)` }));
     panel.appendChild(
       el("p", {
         className: "muted",
-        text: "Compare run time per program across measured compiler versions (left = older, right = newer). Step deltas are vs the previous column.",
+        text: "Each value includes process startup. Versions run from oldest to newest. Percentages compare adjacent selected versions.",
       }),
     );
-    panel.appendChild(el("div", { className: "view-toolbar" }, el("label", {}, "Language", langSel)));
 
     const vers = catalog
       .filter((t) => t.lang === lang)
       .sort((a, b) => (a.major_order || 0) - (b.major_order || 0));
     const visibleVers = vers.filter((t) => versionIsSelected(lang, t.version_id));
     const programs = programCatalog(report);
-    const pick = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
+    const pick = L.runtimeMs;
     const lookup = rowLookup(report);
 
     const table = el("table", { className: "sortable" });
@@ -1174,7 +1220,7 @@
         } else {
           lastMs = ms;
           if (firstMs == null) firstMs = ms;
-          const main = el("span", { className: "num-main", text: ms.toFixed(2) });
+          const main = el("span", { className: "num-main", text: numericOrDash(ms, 3) });
           td.appendChild(main);
           if (prevMs != null && prevMs > 0) {
             const d = (100 * (ms - prevMs)) / prevMs;
@@ -1203,61 +1249,51 @@
     table.appendChild(tbody);
 
     const canvas = el("canvas", {});
-    panel.appendChild(el("h3", { className: "panel-subhead", text: `${languageName(lang)} — run time by version` }));
+    const programSelect = styledSelect({ id: "compare-program" },
+      programs.map((p) => ({ value: p.id, label: p.id, selected: p.id === state.compareProgram })),
+      (value) => { state.compareProgram = value; render(); });
+    panel.appendChild(el("div", { className: "view-toolbar" }, el("label", {}, "Chart workload", programSelect)));
     panel.appendChild(el("div", { className: "chart-box tall" }, canvas));
     panel.appendChild(el("div", { className: "table-wrap" }, table));
     main.appendChild(panel);
 
     const labels = visibleVers.map((v) => v.display_label || v.version_id);
-    const datasets = programs.slice(0, 8).map((p) => {
-      const data = visibleVers.map((v) => {
-        const r = lookup.get(`${p.id}|${lang}|${v.version_id}`);
-        return r ? pick(r) : null;
-      });
-      return { label: p.id, data, tension: 0.2, spanGaps: true };
-    });
+    const data = visibleVers.map((v) => pick(lookup.get(`${programSelect.value}|${lang}|${v.version_id}`)));
     registerChart({
       canvas,
       config: {
         type: "line",
-        data: { labels, datasets },
-        options: chartBaseOptions({ scales: { y: { title: { display: true, text: "milliseconds" } } } }),
+        data: { labels, datasets: [{ label: programSelect.value, data, borderColor: L.langColor(lang) }] },
+        options: chartBaseOptions({ plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: "milliseconds" } } } }),
       },
     });
   }
 
   function renderTrends(main) {
     const report = state.report;
-    main.appendChild(filtersToolbar());
     const catalog = measuredToolchains(report);
-    const langs = [...new Set(catalog.map((t) => t.lang))].sort();
-    const lang = state.trendsLang && langs.includes(state.trendsLang) ? state.trendsLang : langs[0];
+    const langs = measuredLangs(report);
+    const lang = langs.includes(state.trendsLang) ? state.trendsLang : langs[0];
     state.trendsLang = lang;
-    const langSel = styledSelect(
-      { id: "tlang" },
-      langs.map((l) => ({ value: l, label: languageName(l), selected: l === lang })),
-      (value) => {
-        state.trendsLang = value;
-        writeStateToUrl();
-        render();
-      },
-    );
-
+    main.appendChild(filtersToolbar("trendsLang"));
+    if (!state.versions[lang]?.size) {
+      main.appendChild(el("p", { className: "muted", text: "Select at least one version to show results." }));
+      return;
+    }
     const panel = el("section", { className: "panel" });
     panel.appendChild(el("h2", { text: "Version trends" }));
     panel.appendChild(
       el("p", {
         className: "muted",
-        text: "Average run time per workload, grouped by measured compiler version.",
+        text: "Mean of the workload medians for each version, including process startup.",
       }),
     );
-    panel.appendChild(el("div", { className: "view-toolbar" }, el("label", {}, "Language", langSel)));
 
     const vers = catalog
       .filter((t) => t.lang === lang)
       .sort((a, b) => (a.major_order || 0) - (b.major_order || 0));
     const visible = vers.filter((t) => versionIsSelected(lang, t.version_id));
-    const pick = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
+    const pick = L.runtimeMs;
     const canvas = el("canvas", {});
     panel.appendChild(el("h3", { className: "panel-subhead", text: `Average run time — ${languageName(lang)}` }));
     panel.appendChild(el("div", { className: "chart-box tall" }, canvas));
@@ -1295,60 +1331,6 @@
     });
   }
 
-  function renderMatrix(main) {
-    const report = state.report;
-    main.appendChild(filtersToolbar());
-    const programs = filteredPrograms(report);
-    const toolchains = visibleToolchains(report);
-    const pick = L.runtimeMs || ((r) => r.median_wall_ms);
-    const lookup = rowLookup(report);
-    let max = 0;
-    for (const p of programs) {
-      for (const tc of toolchains) {
-        const r = lookup.get(`${p.id}|${tc.lang}|${tc.version_id}`);
-        const v = r ? pick(r) : null;
-        if (v != null && v > max) max = v;
-      }
-    }
-
-    const table = el("table");
-    const headRow = el("tr", {}, el("th", { text: "Program", scope: "col" }));
-    for (const tc of toolchains) {
-      headRow.appendChild(el("th", { text: tc.display_label || tc.version_id, scope: "col" }));
-    }
-    table.appendChild(el("thead", {}, headRow));
-    const tbody = el("tbody");
-
-    for (const p of programs) {
-      const tr = el("tr", {}, el("th", { text: p.id, scope: "row" }));
-      for (const tc of toolchains) {
-        const r = lookup.get(`${p.id}|${tc.lang}|${tc.version_id}`);
-        const v = r ? pick(r) : null;
-        const td = el("td", { text: v == null ? "—" : numericOrDash(v, 1) });
-        if (v != null && max > 0) {
-          const pct = 1 - v / max;
-          td.style.background = `color-mix(in srgb, ${L.langColor ? L.langColor(tc.lang) : "#38bdf8"} ${Math.round(pct * 40)}%, transparent)`;
-        }
-        tr.appendChild(td);
-      }
-      tbody.appendChild(tr);
-    }
-    table.appendChild(tbody);
-    main.appendChild(tableFilterControls());
-    main.appendChild(
-      el(
-        "section",
-        { className: "panel" },
-        el("h2", { text: "Program × toolchain matrix" }),
-        el("p", {
-          className: "muted",
-          text: "Warm run time (ms). Elapsed time is clock time from start to finish; Java warm values subtract JVM startup measured on 01-hello-startup.",
-        }),
-        el("div", { className: "table-wrap" }, table),
-      ),
-    );
-  }
-
   function renderTradeoffs(main) {
     const canvas = el("canvas", { id: "chart-trade" });
     main.appendChild(
@@ -1356,7 +1338,7 @@
         "section",
         { className: "panel" },
         el("h2", { text: "Runtime vs build time" }),
-        el("p", { className: "muted", text: "Each point is one measured cell: warm runtime (x) vs dev build time (y). Lower-left is better." }),
+        el("p", { className: "muted", text: "Each point is one measured cell: median run time (x) vs dev build time (y). Lower-left is better." }),
         el("div", { className: "chart-box" }, canvas),
       ),
     );
@@ -1398,7 +1380,7 @@
             },
           },
           scales: {
-            x: { title: { display: true, text: "Warm runtime (ms)" } },
+            x: { title: { display: true, text: "Median run time (ms)" } },
             y: { title: { display: true, text: "Dev build (ms)" } },
           },
         }),
@@ -1433,45 +1415,6 @@
     );
   }
 
-  function renderMethodology(main) {
-    const report = state.report;
-    const prot = report.protocol || {};
-    const red = report.redaction || {};
-    const cov = summaryCoverage(report);
-
-    const prose = el("div", { className: "prose" });
-    prose.appendChild(
-      el("p", {
-        text: "This report compares the same workloads implemented in multiple languages, using pinned toolchain versions and deterministic output verification.",
-      }),
-    );
-    const ul = el("ul");
-    ul.appendChild(el("li", { text: `Profile “${report.profile}” controls samples per trial, trial count, rounds, and interleaving.` }));
-    if (prot.samples_per_trial != null) {
-      ul.appendChild(
-        el("li", {
-          text: `Sampling: ${prot.samples_per_trial} samples/trial, ${prot.trials ?? "—"} trials, ${prot.rounds ?? "—"} rounds, warmup ${prot.warmup_rounds ?? "—"}.`,
-        }),
-      );
-    }
-    ul.appendChild(
-      el("li", {
-        text: `Matrix coverage this run: ${cov.workloads} workloads × ${cov.measured} measured toolchains (${cov.planned} planned in catalog).`,
-      }),
-    );
-    ul.appendChild(
-      el("li", {
-        text: "Java comparisons use warm_wall_ms: median wall time minus the JVM startup tax measured on 01-hello-startup for that Java version.",
-      }),
-    );
-    if (red.host || red.paths) {
-      ul.appendChild(el("li", { text: `Published redaction: host=${!!red.host}, paths=${!!red.paths}.` }));
-    }
-    prose.appendChild(ul);
-
-    main.appendChild(el("section", { className: "panel" }, el("h2", { text: "Methodology" }), prose));
-  }
-
   function render() {
     const main = document.getElementById("main");
     if (!main || !state.report) return;
@@ -1484,7 +1427,6 @@
     else if (state.view === "graphs") renderGraphs(main);
     else if (state.view === "versions") renderVersionCompare(main);
     else if (state.view === "trends") renderTrends(main);
-    else if (state.view === "matrix") renderMatrix(main);
   }
 
   function updateSubtitle() {

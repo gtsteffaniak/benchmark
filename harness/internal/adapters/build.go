@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func scratchBin(repoRoot, lang, verID, progID string) string {
@@ -17,27 +18,29 @@ func ensureDir(path string) error {
 	return os.MkdirAll(filepath.Dir(path), 0o755)
 }
 
-func runCmd(ctx context.Context, dir string, env []string, name string, args ...string) error {
+func runCmd(ctx context.Context, dir string, env []string, name string, args ...string) (time.Duration, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
 	if len(env) > 0 {
 		cmd.Env = append(os.Environ(), env...)
 	}
+	start := time.Now()
 	out, err := cmd.CombinedOutput()
+	elapsed := time.Since(start)
 	if err != nil {
-		return fmt.Errorf("%s %s: %w: %s", name, strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+		return elapsed, fmt.Errorf("%s %s: %w: %s", name, strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}
-	return nil
+	return elapsed, nil
 }
 
-func localGoBuild(ctx context.Context, dir, bin, progID string) error {
+func localGoBuild(ctx context.Context, dir, bin, progID string) (time.Duration, error) {
 	if err := ensureDir(bin); err != nil {
-		return err
+		return 0, err
 	}
 	if err := ensureGoMod(dir, progID); err != nil {
-		return err
+		return 0, err
 	}
-	return runCmd(ctx, dir, nil, "go", "build", "-o", bin, ".")
+	return runCmd(ctx, dir, []string{"GOPROXY=off"}, "go", "build", "-o", bin, ".")
 }
 
 func ensureGoMod(dir, progID string) error {
@@ -49,9 +52,9 @@ func ensureGoMod(dir, progID string) error {
 	return os.WriteFile(modPath, []byte(mod), 0o644)
 }
 
-func localRustBuild(ctx context.Context, dir, bin string) error {
+func localRustBuild(ctx context.Context, dir, bin string) (time.Duration, error) {
 	if err := ensureDir(bin); err != nil {
-		return err
+		return 0, err
 	}
 	src := filepath.Join(dir, "main.rs")
 	if _, err := os.Stat(filepath.Join(dir, "Cargo.toml")); os.IsNotExist(err) {
@@ -61,20 +64,20 @@ func localRustBuild(ctx context.Context, dir, bin string) error {
 	return runCmd(ctx, dir, []string{"CARGO_TARGET_DIR=" + targetDir}, "cargo", "build", "--release", "--quiet")
 }
 
-func localCppBuild(ctx context.Context, dir, bin, cxx string) error {
+func localCppBuild(ctx context.Context, dir, bin, cxx string) (time.Duration, error) {
 	if cxx == "" {
 		cxx = "g++"
 	}
 	if err := ensureDir(bin); err != nil {
-		return err
+		return 0, err
 	}
 	src := filepath.Join(dir, "main.cpp")
 	return runCmd(ctx, dir, nil, cxx, "-std=c++20", "-O0", "-pthread", "-o", bin, src)
 }
 
-func localJavaBuild(ctx context.Context, repoRoot, dir, classDir string) error {
+func localJavaBuild(ctx context.Context, repoRoot, dir, classDir string) (time.Duration, error) {
 	if err := os.MkdirAll(classDir, 0o755); err != nil {
-		return err
+		return 0, err
 	}
 	src := filepath.Join(dir, "Main.java")
 	harness := filepath.Join(repoRoot, "harness", "support", "java", "BenchHarness.java")

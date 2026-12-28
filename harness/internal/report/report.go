@@ -37,27 +37,36 @@ func Generate(opts Options) model.Report {
 			buildMS = 0
 		}
 		row := model.ReportRow{
-			Lang:           t.Lang,
-			Version:        t.Version,
-			VersionLabel:   MajorDisplayLabel(t.Lang, t.Version),
-			Program:        t.Program,
-			Category:       programCategory(opts.Programs, t.Program),
-			Status:         t.Status,
-			MedianWallMS:   float64(med) / 1e6,
-			P95WallMS:      float64(p95) / 1e6,
-			MedianUserMS:   float64(user) / 1e6,
-			MedianSysMS:    float64(sys) / 1e6,
-			BuildDevMS:     buildMS,
-			ArtifactDevKB:  float64(t.Timing.ArtifactBytes) / 1024.0,
-			ArtifactRelKB:  float64(t.Timing.ArtifactBytes) / 1024.0,
-			TrialCount:     len(t.Timing.WallNS),
-			Deterministic:  t.Verify != nil && t.Verify.OK,
+			Lang:          t.Lang,
+			Version:       t.Version,
+			VersionLabel:  MajorDisplayLabel(t.Lang, t.Version),
+			Program:       t.Program,
+			Category:      programCategory(opts.Programs, t.Program),
+			Status:        t.Status,
+			MedianWallMS:  float64(med) / 1e6,
+			P95WallMS:     float64(p95) / 1e6,
+			MedianUserMS:  float64(user) / 1e6,
+			MedianSysMS:   float64(sys) / 1e6,
+			BuildDevMS:    buildMS,
+			ImportSetupMS: float64(t.Timing.ImportSetupNS) / 1e6,
+			ArtifactDevKB: float64(t.Timing.ArtifactBytes) / 1024.0,
+			ArtifactRelKB: float64(t.Timing.ArtifactBytes) / 1024.0,
+			TrialCount:    len(t.Timing.WallNS),
+			Deterministic: t.Verify != nil && t.Verify.OK,
 		}
-		if med > 0 {
-			row.CPUPct = 100 * float64(user+sys) / float64(med)
+		if med > 0 && len(t.Timing.UserNS) == len(t.Timing.WallNS) && len(t.Timing.SysNS) == len(t.Timing.WallNS) {
+			cpu := make([]int64, len(t.Timing.WallNS))
+			var totalCPU, totalWall int64
+			for i, wall := range t.Timing.WallNS {
+				cpu[i] = t.Timing.UserNS[i] + t.Timing.SysNS[i]
+				totalCPU += cpu[i]
+				totalWall += wall
+			}
+			row.MedianCPUMS = float64(sampler.Median(cpu)) / 1e6
+			row.CPUPct = 100 * float64(totalCPU) / float64(totalWall)
 		}
-		if t.Timing.StartupWallNS > 0 {
-			row.StartupMS = float64(t.Timing.StartupWallNS) / 1e6
+		if t.Program == "01-hello-startup" {
+			row.StartupMS = row.MedianWallMS
 		}
 		if opts.RedactHost {
 			row.Redacted = true
@@ -81,7 +90,6 @@ func Generate(opts Options) model.Report {
 			failed++
 		}
 	}
-	applyJavaWarmRows(rows)
 
 	elapsed := opts.Manifest.FinishedAt.Sub(opts.Manifest.CreatedAt).Seconds()
 	if elapsed < 0 {
@@ -139,36 +147,6 @@ func Generate(opts Options) model.Report {
 		rep.Redaction = &model.Redaction{Host: true, Paths: true}
 	}
 	return rep
-}
-
-func applyJavaWarmRows(rows []model.ReportRow) {
-	startupTax := map[string]float64{}
-	for i := range rows {
-		r := &rows[i]
-		if r.Lang == "java" && r.Program == "01-hello-startup" && r.Status == "ok" {
-			startupTax[r.Version] = r.MedianWallMS
-		}
-	}
-	for i := range rows {
-		r := &rows[i]
-		if r.Lang != "java" {
-			r.WarmWallMS = r.MedianWallMS
-			continue
-		}
-		tax := startupTax[r.Version]
-		r.StartupMS = tax
-		cpu := r.MedianUserMS + r.MedianSysMS
-		warm := r.MedianWallMS - tax
-		if cpu > 0 && cpu < warm {
-			warm = cpu
-		}
-		if r.Program == "01-hello-startup" {
-			warm = math.Max(0.001, warm)
-		} else if warm < 0.001 {
-			warm = 0.001
-		}
-		r.WarmWallMS = warm
-	}
 }
 
 func countPlannedToolchains(tc *config.ToolchainsFile) int {

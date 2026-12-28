@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -10,6 +11,7 @@ from pathlib import Path
 
 RUNNER = "bin/bench-runner"
 BUNDLES = Path("bundles")
+SAMPLES = 3
 NATIVE = {"cpp", "rust", "go"}
 
 
@@ -94,14 +96,43 @@ def assemble(plan, trials):
                          f"{len(trials)} trials for {len(expected)} cells")
     for index, trial in enumerate(trials):
         trial.update(manifest_id=plan["id"], trial_index=index)
-    # Full selects the inventory. Verify measures one golden sample per cell.
+        timing = trial.get("timing", {})
+        for key in ("wall_ns", "user_ns", "sys_ns"):
+            values = timing.get(key, [])
+            minimum = 1 if key == "wall_ns" else 0
+            if (not isinstance(values, list) or len(values) != SAMPLES
+                    or any(type(v) is not int or v < minimum for v in values)):
+                raise ValueError(f"{cell(trial)}: invalid {key} samples {values}")
+    # Each measured process and the discarded launch passed golden verification.
     plan.update(profile="verify", finished_at=datetime.now(timezone.utc).isoformat(),
-                protocol=dict(driver="docker", samples_per_trial=1, trials=1,
+                protocol=dict(driver="docker", samples_per_trial=SAMPLES, warmup_rounds=1, trials=1,
                               rounds=1, determinism_ok=True))
     directory = Path("results") / plan["id"]
     directory.mkdir(parents=True)
     (directory / "trials.jsonl").write_text("".join(json.dumps(t) + "\n" for t in trials))
     (directory / "manifest.json").write_text(json.dumps(plan))
+
+
+def validate_report(plan, report):
+    rows = report["rows"]
+    expected = {cell(item) for item in plan["matrix"]}
+    if (report["manifest_id"] != plan["id"] or len(rows) != len(expected)
+            or {cell(r) for r in rows} != expected):
+        raise ValueError("Report does not match this run")
+    for row in rows:
+        fields = ["median_wall_ms", "p95_wall_ms", "artifact_dev_kb", "median_cpu_ms", "cpu_pct"]
+        if row["lang"] != "python":
+            fields.append("build_dev_ms")
+        if row["lang"] == "go":
+            fields.append("import_setup_ms")
+        if row["program"] == "01-hello-startup":
+            fields.append("startup_ms")
+        for field in fields:
+            value = row.get(field)
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"{cell(row)}: invalid {field}={value}")
+        if row.get("trial_count") != SAMPLES or row["p95_wall_ms"] < row["median_wall_ms"]:
+            raise ValueError(f"{cell(row)}: inconsistent sample count or timings")
 
 
 def measure(inventory):
@@ -120,8 +151,11 @@ def measure(inventory):
     assemble(plan, trials)
     run(RUNNER, "report")
     report = json.loads(Path("site/data/report.json").read_text())
-    if report["manifest_id"] != plan["id"] or len(report["rows"]) != len(plan["matrix"]):
-        raise ValueError("Report does not match this run")
+    validate_report(plan, report)
+    print("::group::Validated timings in milliseconds")
+    for row in report["rows"]:
+        print(*cell(row), "median", row["median_wall_ms"], "build", row.get("build_dev_ms", "N/A"))
+    print("::endgroup::")
 
 
 if __name__ == "__main__":

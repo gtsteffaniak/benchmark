@@ -24,20 +24,19 @@ Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ 
 
 > [!TIP]
 > **[📊 View the live benchmark report →](https://gtsteffaniak.github.io/benchmark/)**
-> Interactive charts, sortable tables, per-version comparisons, and a full program × toolchain matrix—rebuilt across all 33 toolchains × 18 workloads on every push to `main`.
+> Interactive charts, sortable tables, and per-version comparisons—rebuilt across all 33 toolchains × 18 workloads on every push to `main`.
 
 The Pages workflow builds the runner once and starts one preparation job per language from [the toolchain inventory](config/toolchains.yaml). Each job compiles the workloads for its versions and packages the binaries, build measurements and runtime dependencies. Java and Python retain their pinned runtime images. Native programs carry the shared libraries from their compiler images.
 
-One runner restores every bundle before starting the clock. It runs the 594 golden checks sequentially without compiling or pulling images. **Build times** come from the language jobs. **Elapsed time** covers the sequential verification phase. Missing or failed results block publication. Changes to the workflow and toolchain adapters also exercise this pipeline on pull requests without deploying.
+One runner restores every bundle before starting the clock. For each of the 594 combinations it launches a fresh process four times, checking every result. The first launch primes file caches. The median of the next three measures elapsed time from process launch through exit, including JVM startup. With three samples P95 is the slowest sample. **Build times** come from the language jobs. **Elapsed time** covers the sequential verification phase. Missing or failed results block publication. Changes to the workflow and toolchain adapters also exercise this pipeline on pull requests without deploying.
 
 | Site view | What you get |
 |---|---|
-| **Overview** | Run summary (pass rate, coverage, elapsed time), machine & protocol cards, language/version filters, and bar charts for average warm runtime, dev build time, artifact size, cold start, and CPU % |
+| **Overview** | Run summary (pass rate, coverage, elapsed time), machine & protocol cards, language/version filters, and bar charts for average process duration, dev build time, artifact size, startup check, and CPU % |
 | **Tables** | Sortable **Full results** grid with category filter, program search, per-column metrics, and language toggles |
-| **Graphs** | Per-program bar charts for any metric (warm runtime, P95, startup, dev build, artifact KiB, user CPU, CPU %) with category filter and optional all-programs grid |
+| **Graphs** | Per-program bar charts for any metric (median run time, P95, startup, build time, artifact KiB, total CPU, CPU %) with category filter and all programs shown by default |
 | **Version compare** | For one language: run time per program across measured compiler versions (table + line chart, step deltas vs the previous column) |
-| **Version trends** | Line chart of average warm run time per measured compiler version for a chosen language |
-| **Matrix** | Heat-tinted **program × toolchain** table of warm runtime (ms), with Java warm values net of JVM startup on `01-hello-startup` |
+| **Version trends** | Line chart of mean of workload medians per measured compiler version for a chosen language |
 
 Local preview: `make serve` then open `http://127.0.0.1:8765/`.
 
@@ -56,14 +55,32 @@ Local preview: `make serve` then open `http://127.0.0.1:8765/`.
 > [!NOTE]
 > **Clang** is disabled in the registry (`clang.enabled: false`). Every workload is implemented with each language’s **standard library only**—no external crates, packages, or databases.
 
-## What's measured & isolation
+## Measurement methodology
+
+**Build time answers how long the compiler command takes once the toolchain and dependencies are ready.** Each language job pulls or builds the pinned image first. The build container runs with `--network=none`, which blocks dependency downloads. The timer starts when the harness launches the compiler and stops when it exits. Directory cleanup, source staging, module-file creation and artifact packaging are outside the timer. Native builds include linking.
+
+Go distributes standard-library source. An empty cache used to charge the first program for compiling shared packages and the first networking program for compiling `net`. Before timing each program, the harness builds only its imports with `GOPROXY=off`. Programs in the same toolchain share that cache. The report records this work separately as `import_setup_ms` and shows the sum for each Go version under **Methodology**. It includes cache checks. The per-program setup cost depends on order, so adding it to the build time would not give an independent cold build.
+
+| Toolchain | Work inside the timer |
+|---|---|
+| Go | `go build` compiles and links the program with standard-library imports cached |
+| Rust | `rustc -O` compiles and links against the installed standard library |
+| C++ | `g++ -std=c++20 -O0 -pthread` processes headers, compiles and links |
+| Java | `javac` compiles the program and shared harness to class files using installed platform classes |
+| Python | No compile step. The report shows N/A and excludes Python from build averages |
+
+**Comparison limits.** Preparation runs on different hosted machines. Optimization settings, header and template work, and output formats differ. Build values are single observations of these commands. Use them to compare the configured builds, especially versions within a language. They cannot establish an intrinsic ranking of compiler speed. Runtime measurements use one separate host.
+
+### Workloads and metrics
+
+Workload categories describe what the program does. A smoke test is a short basic check. The allocation workload builds and discards trees to exercise memory management. A metric describes what is measured, such as elapsed milliseconds or CPU use. The language chips choose the comparison language. **Latest** includes previews. **Reset** restores the default language and version selections.
 
 | Signal | Emoji | Details |
 |---|---|---|
-| **Dev & release build time** | 🏗️ | Fresh compile per trial in verify; cached binaries optional in longer profiles |
+| **Build time** | 🏗️ | Go standard-library imports are compiled before the build timer starts. The measured build compiles and links the program. Python has no build step. |
 | **Artifact / binary size** | 📦 | Dev (and release) artifact bytes—native binaries, Java `.class` trees, Python source where applicable |
-| **Cold startup** | 🚀 | `01-hello-startup` measures process launch; Java warm metrics subtract this JVM tax per version |
-| **Warm steady-state runtime** | ⏱️ | Median wall time (`bench-timer` + `CLOCK_MONOTONIC`); bootstrap CIs in `compare` / `full` |
+| **Startup check** | 🚀 | `01-hello-startup` measures launch, a greeting and process exit for each version. This duration is never subtracted from other workloads. |
+| **Median run time** | ⏱️ | Elapsed wall time including process startup. Each Java invocation starts a new JVM. |
 | **Peak memory (max RSS)** | 🧠 | From `wait4` rusage where available |
 | **CPU usage** | 🔥 | User + system time; CPU % in reports |
 | **Determinism** | ✅ | `RESULT` line + golden expectations under `programs/<id>/golden/` (exact, hash, or tolerance) |

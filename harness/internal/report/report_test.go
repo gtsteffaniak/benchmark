@@ -39,3 +39,33 @@ func TestGenerateWithPrevDelta(t *testing.T) {
 		t.Fatal("expected redaction")
 	}
 }
+
+func TestMeasuredProcessTime(t *testing.T) {
+	var trials []model.Trial
+	for _, lang := range []string{"java", "go"} {
+		for _, prog := range []string{"01-hello-startup", "03-binary-trees"} {
+			wall := int64(82_000_000)
+			if prog == "01-hello-startup" {
+				wall = 316_000_000
+			}
+			trials = append(trials, model.Trial{
+				Lang: lang, Program: prog, Status: "ok",
+				Timing: model.Timing{WallNS: []int64{wall, 900_000_000, wall},
+					UserNS: []int64{0, 0, 500000}, SysNS: []int64{500000, 500000, 0}},
+			})
+		}
+	}
+	rep := report.Generate(report.Options{Trials: trials})
+	for _, row := range rep.Rows {
+		if row.MedianCPUMS != 0.5 || row.TrialCount != 3 {
+			t.Fatalf("incorrect samples: %+v", row)
+		}
+		if row.Program == "01-hello-startup" {
+			if row.StartupMS != 316 {
+				t.Fatalf("startup: %+v", row)
+			}
+		} else if row.MedianWallMS != 82 || row.StartupMS != 0 {
+			t.Fatalf("unexpected startup adjustment: %+v", row)
+		}
+	}
+}
