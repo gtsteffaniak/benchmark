@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <filesystem>
 #include <vector>
 
 static const uint64_t FNV_OFFSET = 0xcbf29ce484222325ULL;
@@ -478,7 +479,7 @@ int main(int argc, char **argv) {
     auto built = build_output(recs);
     std::string encoded = built.first;
     size_t group_count = built.second;
-    const char *out_path = "./complex-json-out.json";
+    const auto out_path = std::filesystem::temp_directory_path() / "complex-json-out.json";
     std::ofstream out(out_path, std::ios::binary);
     if (!out || !out.write(encoded.data(), (std::streamsize)encoded.size())) return 1;
     out.close();

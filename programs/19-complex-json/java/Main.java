@@ -462,7 +462,7 @@ public class Main {
             return;
         }
         BuildResult built = buildOutput(recs);
-        Path outPath = Path.of("./complex-json-out.json");
+        Path outPath = Path.of(System.getProperty("java.io.tmpdir"), "complex-json-out.json");
         Files.writeString(outPath, built.encoded, StandardCharsets.UTF_8);
         String round = Files.readString(outPath, StandardCharsets.UTF_8);
         int rt = round.equals(built.encoded) ? 1 : 0;

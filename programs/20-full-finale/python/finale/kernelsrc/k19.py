@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import tempfile
 
 PROGRAM = "19-complex-json"
 VERSION = 1
@@ -220,7 +221,7 @@ def checksum():
         sys.exit(1)
     recs.extend(extra)
     encoded, group_count = build_output(recs)
-    out_path = os.path.join(".", "complex-json-out.json")
+    out_path = os.path.join(tempfile.gettempdir(), "complex-json-out.json")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(encoded)
     with open(out_path, "r", encoding="utf-8") as f:

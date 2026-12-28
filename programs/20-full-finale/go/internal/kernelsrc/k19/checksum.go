@@ -331,7 +331,7 @@ func Checksum() uint64 {
 	}
 	recs = append(recs, extra...)
 	encoded, _ := buildOutput(recs)
-	outPath := filepath.Join(".", "complex-json-out.json")
+	outPath := filepath.Join(os.TempDir(), "complex-json-out.json")
 	if err := os.WriteFile(outPath, []byte(encoded), 0o644); err != nil {
 	}
 	round, err := os.ReadFile(outPath)

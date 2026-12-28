@@ -485,9 +485,9 @@ fn main() {
     });
     recs.extend(extra);
     let (encoded, group_count) = build_output(&mut recs);
-    let out_path = "./complex-json-out.json";
-    fs::write(out_path, &encoded).unwrap_or_else(|_| std::process::exit(1));
-    let round = fs::read_to_string(out_path).unwrap_or_else(|_| std::process::exit(1));
+    let out_path = std::env::temp_dir().join("complex-json-out.json");
+    fs::write(&out_path, &encoded).unwrap_or_else(|_| std::process::exit(1));
+    let round = fs::read_to_string(&out_path).unwrap_or_else(|_| std::process::exit(1));
     let rt = if round == encoded { 1 } else { 0 };
     let h = fnv1a64_bytes(encoded.as_bytes());
     println!(

@@ -336,7 +336,7 @@ func main() {
 	}
 	recs = append(recs, extra...)
 	encoded, groupCount := buildOutput(recs)
-	outPath := filepath.Join(".", "complex-json-out.json")
+	outPath := filepath.Join(os.TempDir(), "complex-json-out.json")
 	if err := os.WriteFile(outPath, []byte(encoded), 0o644); err != nil {
 		os.Exit(1)
 	}
