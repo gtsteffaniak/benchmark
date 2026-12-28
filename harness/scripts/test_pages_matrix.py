@@ -51,7 +51,8 @@ class PagesMatrixTest(unittest.TestCase):
                 return [dict(lang=lang, version=version["id"], program=p["id"], status="ok",
                              verify={"ok": True}, timing={"wall_ns": [1000000] * 3,
                              "user_ns": [0] * 3, "sys_ns": [200000] * 3,
-                             "build_wall_ns": 8000000, "artifact_bytes": 1024}) for p in programs]
+                             "build_wall_ns": 8000000, "import_setup_ns": 4000000 if lang == "go" else 0,
+                             "artifact_bytes": 1024}) for p in programs]
 
             with patch.object(matrix, "RUNNER", runner), patch.object(matrix, "stage", fake_measure):
                 matrix.measure(yaml.safe_load(Path("config/toolchains.yaml").read_text())["languages"])
@@ -64,10 +65,10 @@ class PagesMatrixTest(unittest.TestCase):
     def test_reject_bad_measurements(self):
         row = dict(lang="go", version="1.21.13", program="01-hello-startup", trial_count=3,
                    median_wall_ms=1, p95_wall_ms=2, startup_ms=1, median_cpu_ms=0.5,
-                   cpu_pct=50, artifact_dev_kb=100, build_dev_ms=8)
+                   cpu_pct=50, artifact_dev_kb=100, build_dev_ms=8, import_setup_ms=4)
         plan = dict(id="run", matrix=[row])
         for key in ("median_wall_ms", "p95_wall_ms", "startup_ms", "median_cpu_ms",
-                    "cpu_pct", "artifact_dev_kb", "build_dev_ms", "trial_count"):
+                    "cpu_pct", "artifact_dev_kb", "build_dev_ms", "import_setup_ms", "trial_count"):
             for value in (0, None):
                 with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                     matrix.validate_report(plan, dict(manifest_id="run", rows=[dict(row, **{key: value})]))

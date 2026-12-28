@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 	"github.com/gtsteffaniak/benchmark/harness/internal/docker"
@@ -22,24 +23,22 @@ func (a *RustAdapter) Probe(ctx context.Context, ver config.VersionEntry) error 
 	return runProbe(ctx, []string{"rustc", "--version"})
 }
 
-func (a *RustAdapter) Build(ctx context.Context, req LaunchRequest) (string, error) {
+func (a *RustAdapter) Build(ctx context.Context, req LaunchRequest) (string, time.Duration, error) {
 	dir := programDir(req.RepoRoot, "rust", req.ProgramID)
 	bin := scratchBin(req.RepoRoot, "rust", req.Version.ID, req.ProgramID)
 	if _, err := os.Stat(filepath.Join(dir, "main.rs")); err != nil {
-		return "", fmt.Errorf("missing %s: %w", dir, err)
+		return "", 0, fmt.Errorf("missing %s: %w", dir, err)
 	}
 	if req.ForceRebuild {
 		if err := CleanBuildArtifacts(req.RepoRoot, "rust", req.Version.ID, req.ProgramID); err != nil {
-			return "", err
+			return "", 0, err
 		}
 	}
 	if _, err := os.Stat(bin); err == nil {
-		return bin, nil
+		return bin, 0, nil
 	}
-	if err := localRustBuild(ctx, dir, bin); err != nil {
-		return "", err
-	}
-	return bin, nil
+	duration, err := localRustBuild(ctx, dir, bin)
+	return bin, duration, err
 }
 
 func (a *RustAdapter) LaunchArgs(req LaunchRequest, built string) []string {

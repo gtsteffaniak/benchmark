@@ -88,6 +88,7 @@ type Timing struct {
 	UserNS        []int64 `json:"user_ns,omitempty"`
 	SysNS         []int64 `json:"sys_ns,omitempty"`
 	StartupWallNS  int64 `json:"startup_wall_ns,omitempty"`
+	ImportSetupNS  int64 `json:"import_setup_ns,omitempty"`
 	BuildWallNS    int64 `json:"build_wall_ns,omitempty"`
 	ArtifactBytes  int64 `json:"artifact_bytes,omitempty"`
 }
@@ -204,6 +205,7 @@ type ReportRow struct {
 	MedianUserMS    float64 `json:"median_user_ms,omitempty"`
 	MedianSysMS     float64 `json:"median_sys_ms,omitempty"`
 	CPUPct          float64 `json:"cpu_pct,omitempty"`
+	ImportSetupMS   float64 `json:"import_setup_ms,omitempty"`
 	BuildDevMS      float64 `json:"build_dev_ms,omitempty"`
 	ArtifactDevKB   float64 `json:"artifact_dev_kb,omitempty"`
 	ArtifactRelKB   float64 `json:"artifact_rel_kb,omitempty"`

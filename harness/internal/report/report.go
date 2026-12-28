@@ -48,6 +48,7 @@ func Generate(opts Options) model.Report {
 			MedianUserMS:  float64(user) / 1e6,
 			MedianSysMS:   float64(sys) / 1e6,
 			BuildDevMS:    buildMS,
+			ImportSetupMS: float64(t.Timing.ImportSetupNS) / 1e6,
 			ArtifactDevKB: float64(t.Timing.ArtifactBytes) / 1024.0,
 			ArtifactRelKB: float64(t.Timing.ArtifactBytes) / 1024.0,
 			TrialCount:    len(t.Timing.WallNS),

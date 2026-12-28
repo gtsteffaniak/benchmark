@@ -212,6 +212,22 @@ summary::marker {
   color: var(--accent);
 }
 
+.methodology h3 {
+  margin-top: 1.25rem;
+}
+
+.methodology p, .methodology dl {
+  font-size: 0.9rem;
+  max-width: 78ch;
+  color: var(--muted);
+  margin-block: 0.6rem;
+}
+
+.methodology dl {
+  grid-template-columns: 9rem 1fr;
+  color: var(--text);
+}
+
 .machine .summary-card {
   padding: 0;
   font-size: 0.9rem;

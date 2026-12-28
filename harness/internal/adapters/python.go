@@ -3,6 +3,7 @@ package adapters
 import (
 	"context"
 	"path/filepath"
+	"time"
 
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 )
@@ -15,9 +16,9 @@ func (a *PythonAdapter) Probe(ctx context.Context, ver config.VersionEntry) erro
 	return runProbe(ctx, ver.Probe)
 }
 
-func (a *PythonAdapter) Build(ctx context.Context, req LaunchRequest) (string, error) {
+func (a *PythonAdapter) Build(ctx context.Context, req LaunchRequest) (string, time.Duration, error) {
 	script := filepath.Join(programDir(req.RepoRoot, "python", req.ProgramID), "main.py")
-	return script, nil
+	return script, 0, nil
 }
 
 func (a *PythonAdapter) LaunchArgs(req LaunchRequest, built string) []string {

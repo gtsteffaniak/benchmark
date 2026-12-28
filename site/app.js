@@ -800,6 +800,40 @@
     return section;
   }
 
+  function methodology(report) {
+    const section = el("details", { className: "panel methodology" },
+      el("summary", { text: "Methodology" }));
+    const setup = new Map();
+    for (const r of okRows(report)) {
+      if (r.lang === "go" && r.import_setup_ms > 0) {
+        setup.set(r.version, (setup.get(r.version) || 0) + r.import_setup_ms);
+      }
+    }
+    section.append(
+      el("h3", { text: "Build time" }),
+      el("p", { text: "Pages prepares each toolchain before timing the compiler command. The container runs offline. Downloads, file setup and packaging are excluded. Native builds include linking." }),
+      el("p", { text: "Go compiles standard-library imports separately so the first program to use a package does not pay for it in the chart. Rust and Java use installed libraries. C++ processes headers during compilation. Python has no build step." }),
+      el("p", { text: "Each language builds on its own runner. Rust uses -O and C++ uses -O0. Compare these specific commands with those differences in mind." }),
+    );
+    if (setup.size) {
+      section.append(el("h3", { text: "Go import preparation outside the build timer" }),
+        el("p", { text: "Total across all workloads for each version, including cache checks. Packages are reused within a version." }));
+      const totals = el("dl", { className: "kv" });
+      for (const [version, ms] of setup) {
+        totals.append(el("dt", { text: `Go ${version}` }), el("dd", { text: `${numericOrDash(ms, 1)} ms` }));
+      }
+      section.append(totals);
+    }
+    section.append(el("h3", { text: "Run time" }),
+      el("p", { text: "The same host runs one program at a time. Each sample includes process startup through exit, including JVM startup. The hello program measures a minimal launch and is never subtracted from another workload." }),
+      el("p", { text: "Workload categories describe the task. Memory allocation means creating and discarding objects. The metric tells you what the chart measures." }));
+    const protocol = report.protocol;
+    if (protocol?.samples_per_trial) {
+      section.append(el("p", { text: `${protocol.warmup_rounds ?? 0} discarded launches and ${protocol.samples_per_trial} measured launches per result. Charts use the median by default.` }));
+    }
+    return section;
+  }
+
   function renderOverview(main) {
     const [summary, machine] = renderRunSummary();
     main.appendChild(summary);
@@ -809,13 +843,14 @@
     charts.append(
       langAvgChart("Average run time", "ms", L.runtimeMs, "Mean of per-workload medians, including process startup."),
       langAvgChart("Average build time", "ms", (r) => r.lang === "python" ? null : r.build_dev_ms,
-        "Go dependencies are prepared separately. Python has no compile step."),
+        "Compiler command including native linking. See Methodology below for Go preparation costs."),
       langAvgChart("Average artifact size", "KiB", (r) => r.artifact_dev_kb,
         "Native binaries, Java class files or Python source. Excludes shared libraries."),
       langAvgChart("Average startup time", "ms", (r) => r.program === "01-hello-startup" ? L.runtimeMs(r) : null,
         "Only the hello workload, from process launch to exit."),
       langAvgChart("Average CPU use", "%", (r) => r.cpu_pct, "User and system CPU time as a share of elapsed time."),
     );
+    main.appendChild(methodology(state.report));
     if (machine) main.appendChild(machine);
     const cmp = renderKeyDifferences(state.report);
     if (cmp) main.appendChild(cmp);
@@ -1101,7 +1136,7 @@
     const help = {
       runtime: "Each run starts a new process. The median includes startup, the workload and shutdown.",
       startup_ms: "The hello program prints a greeting and exits. Its duration is a startup check for each version.",
-      build_dev_ms: "Time to build the program. Go standard-library packages are cached first. Python needs no compilation.",
+      build_dev_ms: "Compiler command with dependencies ready. Native builds include linking. Python has no build step. See Methodology on Overview.",
       median_cpu_ms: "Median user and system CPU time combined.",
       p95_wall_ms: "95th percentile of process durations. With three samples this is the longest run.",
       cpu_pct: "User and system CPU time divided by elapsed time. Multiple cores can push this above 100%.",

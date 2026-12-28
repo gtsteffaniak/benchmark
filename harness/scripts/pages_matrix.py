@@ -123,6 +123,8 @@ def validate_report(plan, report):
         fields = ["median_wall_ms", "p95_wall_ms", "artifact_dev_kb", "median_cpu_ms", "cpu_pct"]
         if row["lang"] != "python":
             fields.append("build_dev_ms")
+        if row["lang"] == "go":
+            fields.append("import_setup_ms")
         if row["program"] == "01-hello-startup":
             fields.append("startup_ms")
         for field in fields:

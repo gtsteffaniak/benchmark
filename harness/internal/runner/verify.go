@@ -31,6 +31,7 @@ type VerifyOptions struct {
 type preparedBuild struct {
 	Path          string
 	BuildWallNS   int64
+	ImportSetupNS int64
 	ArtifactBytes int64
 }
 
@@ -76,13 +77,14 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 		}
 	} else {
 		if req.Lang == "go" {
-			if err := adapters.PrimeGoImports(ctx, req.RepoRoot, req.ProgramID); err != nil {
+			elapsed, err := adapters.PrimeGoImports(ctx, req.RepoRoot, req.ProgramID)
+			if err != nil {
 				return trial, fmt.Errorf("prime Go imports: %w", err)
 			}
+			build.ImportSetupNS = elapsed.Nanoseconds()
 		}
-		start := time.Now()
-		path, err := ad.Build(ctx, req)
-		build.BuildWallNS = time.Since(start).Nanoseconds()
+		path, elapsed, err := ad.Build(ctx, req)
+		build.BuildWallNS = elapsed.Nanoseconds()
 		if err != nil {
 			trial.Error = err.Error()
 			return trial, nil
@@ -98,6 +100,7 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 		}
 	}
 	trial.Timing.BuildWallNS = build.BuildWallNS
+	trial.Timing.ImportSetupNS = build.ImportSetupNS
 	trial.Timing.ArtifactBytes = build.ArtifactBytes
 	built := build.Path
 	args := ad.LaunchArgs(req, built)

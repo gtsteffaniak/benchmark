@@ -55,13 +55,29 @@ Local preview: `make serve` then open `http://127.0.0.1:8765/`.
 > [!NOTE]
 > **Clang** is disabled in the registry (`clang.enabled: false`). Every workload is implemented with each language’s **standard library only**—no external crates, packages, or databases.
 
-## What's measured & isolation
+## Measurement methodology
+
+**Build time answers how long the compiler command takes once the toolchain and dependencies are ready.** Each language job pulls or builds the pinned image first. The build container runs with `--network=none`, which blocks dependency downloads. The timer starts when the harness launches the compiler and stops when it exits. Directory cleanup, source staging, module-file creation and artifact packaging are outside the timer. Native builds include linking.
+
+Go distributes standard-library source. An empty cache used to charge the first program for compiling shared packages and the first networking program for compiling `net`. Before timing each program, the harness builds only its imports with `GOPROXY=off`. Programs in the same toolchain share that cache. The report records this work separately as `import_setup_ms` and shows the sum for each Go version under **Methodology**. It includes cache checks. The per-program setup cost depends on order, so adding it to the build time would not give an independent cold build.
+
+| Toolchain | Work inside the timer |
+|---|---|
+| Go | `go build` compiles and links the program with standard-library imports cached |
+| Rust | `rustc -O` compiles and links against the installed standard library |
+| C++ | `g++ -std=c++20 -O0 -pthread` processes headers, compiles and links |
+| Java | `javac` compiles the program and shared harness to class files using installed platform classes |
+| Python | No compile step. The report shows N/A and excludes Python from build averages |
+
+**Comparison limits.** Preparation runs on different hosted machines. Optimization settings, header and template work, and output formats differ. Build values are single observations of these commands. Use them to compare the configured builds, especially versions within a language. They cannot establish an intrinsic ranking of compiler speed. Runtime measurements use one separate host.
+
+### Workloads and metrics
 
 Workload categories describe what the program does. A smoke test is a short basic check. The allocation workload builds and discards trees to exercise memory management. A metric describes what is measured, such as elapsed milliseconds or CPU use. The language chips choose the comparison language. **Latest** includes previews. **Reset** restores the default language and version selections.
 
 | Signal | Emoji | Details |
 |---|---|---|
-| **Dev & release build time** | 🏗️ | Go standard-library imports are compiled before the build timer starts. The measured build compiles and links the program. Python has no build step. |
+| **Build time** | 🏗️ | Go standard-library imports are compiled before the build timer starts. The measured build compiles and links the program. Python has no build step. |
 | **Artifact / binary size** | 📦 | Dev (and release) artifact bytes—native binaries, Java `.class` trees, Python source where applicable |
 | **Startup check** | 🚀 | `01-hello-startup` measures launch, a greeting and process exit for each version. This duration is never subtracted from other workloads. |
 | **Median run time** | ⏱️ | Elapsed wall time including process startup. Each Java invocation starts a new JVM. |
