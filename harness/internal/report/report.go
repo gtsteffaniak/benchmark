@@ -150,12 +150,15 @@ func applyJavaWarmRows(rows []model.ReportRow) {
 			continue
 		}
 		tax := startupTax[r.Version]
-		if tax <= 0 {
-			tax = 0
-		}
 		r.StartupMS = tax
+		cpu := r.MedianUserMS + r.MedianSysMS
 		warm := r.MedianWallMS - tax
-		if warm < 0.001 {
+		if cpu > 0 && cpu < warm {
+			warm = cpu
+		}
+		if r.Program == "01-hello-startup" {
+			warm = math.Max(0.001, warm)
+		} else if warm < 0.001 {
 			warm = 0.001
 		}
 		r.WarmWallMS = warm

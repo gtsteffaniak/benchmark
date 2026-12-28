@@ -441,6 +441,94 @@ tbody tr:hover td:first-child {
   gap: 0.65rem;
 }
 
+.version-picker-panel h2 {
+  margin-top: 0;
+}
+
+.version-lang-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.version-lang-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  min-width: 4.5rem;
+}
+
+.version-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.version-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--card-elevated);
+  color: var(--muted);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.version-pill.active {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card-elevated));
+}
+
+.version-pill.pending:not(.active) {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+.th-sort {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.th-sort.active {
+  color: var(--accent);
+}
+
+.num-cell {
+  white-space: nowrap;
+}
+
+.num-main {
+  display: inline-block;
+  min-width: 4rem;
+}
+
+.delta-chip {
+  display: block;
+  font-size: 0.72rem;
+  margin-top: 0.15rem;
+  color: var(--muted);
+}
+
+.delta-chip.improved {
+  color: var(--green);
+}
+
+.delta-chip.regressed {
+  color: var(--red);
+}
+
 @media (max-width: 640px) {
   .layout {
     padding: 0.85rem;
