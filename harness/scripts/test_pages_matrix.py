@@ -58,7 +58,7 @@ class PagesMatrixTest(unittest.TestCase):
                 matrix.measure(yaml.safe_load(Path("config/toolchains.yaml").read_text())["languages"])
             report = json.loads(Path("site/data/report.json").read_text())
             self.assertEqual(report["summary"]["toolchains_measured"], 33)
-            self.assertEqual(report["summary"]["passed"], 594)
+            self.assertEqual(report["summary"]["passed"], 660)
             self.assertEqual(report["profile"], "verify")
             self.assertEqual(report["protocol"]["driver"], "docker")
 

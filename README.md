@@ -28,7 +28,7 @@ Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ 
 
 The Pages workflow builds the runner once and starts one preparation job per language from [the toolchain inventory](config/toolchains.yaml). Each job compiles the workloads for its versions and packages the binaries, build measurements and runtime dependencies. Java and Python retain their pinned runtime images. Native programs carry the shared libraries from their compiler images.
 
-One runner restores every bundle before starting the clock. For each of the 594 combinations it launches a fresh process four times, checking every result. The first launch primes file caches. The median of the next three measures elapsed time from process launch through exit, including JVM startup. With three samples P95 is the slowest sample. **Build times** come from the language jobs. **Elapsed time** covers the sequential verification phase. Missing or failed results block publication. Changes to the workflow and toolchain adapters also exercise this pipeline on pull requests without deploying.
+One runner restores every bundle before starting the clock. For each of the 660 combinations it launches a fresh process four times, checking every result. The first launch primes file caches. The median of the next three measures elapsed time from process launch through exit, including JVM startup. With three samples P95 is the slowest sample. **Build times** come from the language jobs. **Elapsed time** covers the sequential verification phase. Missing or failed results block publication. Changes to the workflow and toolchain adapters also exercise this pipeline on pull requests without deploying.
 
 | Site view | What you get |
 |---|---|
