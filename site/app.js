@@ -174,9 +174,10 @@
 
   function visibleToolchains(report) {
     return measuredToolchains(report).filter((t) => {
+      if (!langVisible(t.lang)) return false;
+      if (!Object.prototype.hasOwnProperty.call(state.versions, t.lang)) return true;
       const sel = state.versions[t.lang];
-      if (sel && sel.size && !sel.has(t.version_id)) return false;
-      return true;
+      return sel && sel.has(t.version_id);
     });
   }
 
@@ -272,7 +273,12 @@
     state.tables.sortDir = params.get("dir") === "desc" ? -1 : 1;
     if (state.report && BI.parseVersionSelection) {
       const vers = params.get("vers");
-      if (vers) state.versions = BI.parseVersionSelection(vers, toolchainCatalog(state.report));
+      if (vers) {
+        const parsed = BI.parseVersionSelection(vers);
+        for (const [lang, set] of Object.entries(parsed)) {
+          state.versions[lang] = set;
+        }
+      }
     }
   }
 
@@ -281,7 +287,9 @@
     if (state.view !== "overview") params.set("view", state.view);
     if (state.tables.category) params.set("cat", state.tables.category);
     if (state.tables.query) params.set("q", state.tables.query);
-    if (state.tables.langs.size) params.set("langs", [...state.tables.langs].sort().join(","));
+    if (state.report && !langSetIsAllSelected(state.report)) {
+      params.set("langs", [...state.tables.langs].sort().join(","));
+    }
     if (state.graphs.metric !== "runtime") params.set("metric", state.graphs.metric);
     if (state.graphs.category) params.set("gcat", state.graphs.category);
     if (state.graphs.showAll) params.set("allgraphs", "1");
@@ -290,8 +298,8 @@
     if (state.trendsLang && state.trendsLang !== "go") params.set("tlang", state.trendsLang);
     if (state.tables.sortKey && state.tables.sortKey !== "program") params.set("sort", state.tables.sortKey);
     if (state.tables.sortDir < 0) params.set("dir", "desc");
-    if (BI.serializeVersionSelection && Object.keys(state.versions).length) {
-      const ser = BI.serializeVersionSelection(state.versions);
+    if (state.report && BI.serializeVersionSelection) {
+      const ser = BI.serializeVersionSelection(state.versions, state.report);
       if (ser) params.set("vers", ser);
     }
     const s = params.toString();
@@ -329,18 +337,50 @@
     return m;
   }
 
+  function measuredLangs(report) {
+    return [...new Set(measuredToolchains(report).map((t) => t.lang))].sort();
+  }
+
+  function langSetIsAllSelected(report) {
+    const all = measuredLangs(report);
+    if (!all.length) return true;
+    if (state.tables.langs.size !== all.length) return false;
+    return all.every((l) => state.tables.langs.has(l));
+  }
+
+  function ensureLangDefaults(report) {
+    const all = measuredLangs(report);
+    if (!all.length) return;
+    if (state.tables.langs.size === 0) state.tables.langs = new Set(all);
+  }
+
   function filteredOkRows(report) {
-    const cat = catalogMap(report);
-    return okRows(report).filter((r) =>
-      BI.rowPassesVersions ? BI.rowPassesVersions(r, state.versions, cat) : true,
-    );
+    return okRows(report).filter((r) => langVisible(r.lang) && (BI.rowPassesVersions ? BI.rowPassesVersions(r, state.versions) : true));
+  }
+
+  function versionIdsForLang(report, lang) {
+    return measuredToolchains(report)
+      .filter((t) => t.lang === lang)
+      .map((t) => t.version_id);
+  }
+
+  function ensureLangVersions(report, lang) {
+    if (!state.versions[lang]) {
+      state.versions[lang] = new Set(versionIdsForLang(report, lang));
+    }
+  }
+
+  function versionIsSelected(lang, versionId) {
+    const set = state.versions[lang];
+    return !!(set && set.has(versionId));
   }
 
   function ensureVersionDefaults(report) {
-    if (!BI.defaultVersionSelection) return;
-    const catalog = toolchainCatalog(report);
-    const hasAny = Object.keys(state.versions).some((k) => state.versions[k] && state.versions[k].size);
-    if (!hasAny) state.versions = BI.defaultVersionSelection(catalog);
+    for (const lang of measuredLangs(report)) {
+      if (!Object.prototype.hasOwnProperty.call(state.versions, lang)) {
+        state.versions[lang] = new Set(versionIdsForLang(report, lang));
+      }
+    }
   }
 
   function versionPickerUI() {
@@ -356,19 +396,16 @@
       );
       const pills = el("div", { className: "version-pills" });
       for (const t of measuredToolchains(report).filter((x) => x.lang === lang)) {
-        const sel = state.versions[lang];
-        const on = !sel || !sel.size ? true : sel.has(t.version_id);
+        const on = versionIsSelected(lang, t.version_id);
         const btn = el("button", {
           type: "button",
           className: `version-pill${on ? " active" : ""}`,
           text: t.display_label || t.version_id,
           title: t.exact_version || t.version_id,
+          "aria-pressed": on ? "true" : "false",
         });
         btn.addEventListener("click", () => {
-          if (!state.versions[lang]) {
-            const d = BI.defaultVersionSelection ? BI.defaultVersionSelection(catalog) : {};
-            state.versions[lang] = new Set(d[lang] || []);
-          }
+          ensureLangVersions(report, lang);
           if (state.versions[lang].has(t.version_id)) state.versions[lang].delete(t.version_id);
           else state.versions[lang].add(t.version_id);
           writeStateToUrl();
@@ -722,7 +759,7 @@
 
   function renderOverview(main) {
     for (const part of renderRunSummary()) main.appendChild(part);
-    main.appendChild(versionPickerUI());
+    main.appendChild(filtersToolbar());
     const pickRt = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
     main.appendChild(langAvgChart("Average run time by language", "milliseconds", pickRt));
     main.appendChild(langAvgChart("Average build time by language", "milliseconds", (r) => r.build_dev_ms));
@@ -733,11 +770,36 @@
     if (cmp) main.appendChild(cmp);
   }
 
+  function langPickerUI() {
+    const report = state.report;
+    const langs = measuredLangs(report);
+    const pills = el("div", { className: "lang-pills" });
+    pills.appendChild(el("span", { className: "muted", text: "Languages:" }));
+    for (const lang of langs) {
+      const on = state.tables.langs.has(lang);
+      const btn = el("button", {
+        type: "button",
+        className: `pill${on ? " active" : ""}`,
+        text: lang,
+        "aria-pressed": on ? "true" : "false",
+        style: `color:${L.langColor ? L.langColor(lang) : ""}`,
+      });
+      btn.addEventListener("click", () => {
+        ensureLangDefaults(report);
+        if (state.tables.langs.has(lang)) state.tables.langs.delete(lang);
+        else state.tables.langs.add(lang);
+        writeStateToUrl();
+        render();
+      });
+      pills.appendChild(btn);
+    }
+    return pills;
+  }
+
   function tableFilterControls() {
     const report = state.report;
     const programs = programCatalog(report);
     const categories = [...new Set(programs.map((p) => p.category).filter(Boolean))].sort();
-    const langs = [...new Set((report.rows || []).map((r) => r.lang).filter(Boolean))].sort();
 
     const catSel = styledSelect(
       { id: "tbl-cat" },
@@ -763,53 +825,20 @@
       render();
     });
 
-    const pills = el("div", { className: "lang-pills" });
-    pills.appendChild(el("span", { className: "muted", text: "Languages:" }));
-    for (const lang of langs) {
-      const pressed = state.tables.langs.size === 0 || state.tables.langs.has(lang);
-      const btn = el("button", {
-        type: "button",
-        className: "pill",
-        text: lang,
-        "aria-pressed": state.tables.langs.has(lang) || state.tables.langs.size === 0 ? "true" : "false",
-        style: `color:${L.langColor ? L.langColor(lang) : ""}`,
-      });
-      btn.addEventListener("click", () => {
-        if (state.tables.langs.size === 0) {
-          const all = new Set(langs);
-          all.delete(lang);
-          state.tables.langs = all;
-        } else if (state.tables.langs.has(lang)) {
-          state.tables.langs.delete(lang);
-          if (state.tables.langs.size === 0) state.tables.langs = new Set();
-        } else {
-          state.tables.langs.add(lang);
-          if (state.tables.langs.size === langs.length) state.tables.langs = new Set();
-        }
-        writeStateToUrl();
-        render();
-      });
-      if (!pressed && state.tables.langs.size > 0) btn.setAttribute("aria-pressed", "false");
-      pills.appendChild(btn);
-    }
-
-    return el(
-      "div",
-      { className: "filter-bar" },
-      el("label", {}, "Category", catSel),
-      el("label", {}, "Search", search),
-      pills,
-    );
+    return el("div", { className: "filter-bar" }, el("label", {}, "Category", catSel), el("label", {}, "Search", search));
   }
 
   function langVisible(lang) {
-    if (state.tables.langs.size === 0) return true;
     return state.tables.langs.has(lang);
+  }
+
+  function filtersToolbar() {
+    return el("div", { className: "filter-stack" }, versionPickerUI(), langPickerUI());
   }
 
   function renderTables(main) {
     const report = state.report;
-    main.appendChild(versionPickerUI());
+    main.appendChild(filtersToolbar());
     main.appendChild(tableFilterControls());
 
     const programs = programCatalog(report).filter((p) => {
@@ -974,7 +1003,7 @@
   }
 
   function renderGraphs(main) {
-    main.appendChild(versionPickerUI());
+    main.appendChild(filtersToolbar());
     main.appendChild(graphControls());
     const report = state.report;
     const pick = metricPick(state.graphs.metric);
@@ -1043,7 +1072,7 @@
 
   function renderVersionCompare(main) {
     const report = state.report;
-    main.appendChild(versionPickerUI());
+    main.appendChild(filtersToolbar());
     const catalog = measuredToolchains(report);
     const langs = [...new Set(catalog.map((t) => t.lang))].sort();
     const lang = state.versionCompareLang && langs.includes(state.versionCompareLang) ? state.versionCompareLang : langs[0];
@@ -1072,8 +1101,7 @@
     const vers = catalog
       .filter((t) => t.lang === lang)
       .sort((a, b) => (a.major_order || 0) - (b.major_order || 0));
-    const sel = state.versions[lang];
-    const visibleVers = vers.filter((t) => !sel || !sel.size || sel.has(t.version_id));
+    const visibleVers = vers.filter((t) => versionIsSelected(lang, t.version_id));
     const programs = programCatalog(report);
     const pick = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
     const lookup = rowLookup(report);
@@ -1155,7 +1183,7 @@
 
   function renderTrends(main) {
     const report = state.report;
-    main.appendChild(versionPickerUI());
+    main.appendChild(filtersToolbar());
     const catalog = measuredToolchains(report);
     const langs = [...new Set(catalog.map((t) => t.lang))].sort();
     const lang = state.trendsLang && langs.includes(state.trendsLang) ? state.trendsLang : langs[0];
@@ -1183,8 +1211,7 @@
     const vers = catalog
       .filter((t) => t.lang === lang)
       .sort((a, b) => (a.major_order || 0) - (b.major_order || 0));
-    const sel = state.versions[lang];
-    const visible = vers.filter((t) => !sel || !sel.size || sel.has(t.version_id));
+    const visible = vers.filter((t) => versionIsSelected(lang, t.version_id));
     const pick = (r) => (L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms);
     const canvas = el("canvas", {});
     panel.appendChild(el("h3", { className: "panel-subhead", text: `Average run time — ${lang}` }));
@@ -1225,7 +1252,7 @@
 
   function renderMatrix(main) {
     const report = state.report;
-    main.appendChild(versionPickerUI());
+    main.appendChild(filtersToolbar());
     const programs = programCatalog(report);
     const toolchains = visibleToolchains(report);
     const pick = L.runtimeMs || ((r) => r.median_wall_ms);
@@ -1455,8 +1482,9 @@
       const res = await fetch("data/report.json", { cache: "no-store" });
       if (!res.ok) throw new Error(`Failed to load report (${res.status})`);
       state.report = await res.json();
-      ensureVersionDefaults(state.report);
       readStateFromUrl();
+      ensureLangDefaults(state.report);
+      ensureVersionDefaults(state.report);
       updateSubtitle();
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.setAttribute("aria-current", btn.dataset.view === state.view ? "page" : "false");

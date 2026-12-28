@@ -492,9 +492,21 @@ tbody tr:hover td:first-child {
   cursor: pointer;
 }
 
+.pill.active,
 .pill[aria-pressed="true"] {
   border-color: currentColor;
   background: color-mix(in srgb, currentColor 12%, var(--card-elevated));
+}
+
+.filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.version-pill[aria-pressed="false"] {
+  opacity: 0.72;
 }
 
 .toggle-row {

@@ -24,22 +24,45 @@
     return out;
   }
 
-  function parseVersionSelection(param, catalog) {
+  function parseVersionSelection(param) {
     const sel = {};
     if (!param) return sel;
     for (const part of param.split(",")) {
-      const [lang, ver] = part.split(":");
+      const colon = part.indexOf(":");
+      if (colon < 0) continue;
+      const lang = part.slice(0, colon);
+      const ver = part.slice(colon + 1);
       if (!lang || !ver) continue;
       if (!sel[lang]) sel[lang] = new Set();
+      if (ver === "-") {
+        sel[lang] = new Set();
+        continue;
+      }
       sel[lang].add(ver);
     }
     return sel;
   }
 
-  function serializeVersionSelection(sel) {
+  function serializeVersionSelection(sel, report) {
     const parts = [];
+    const measuredByLang = new Map();
+    if (report?.toolchains) {
+      for (const t of report.toolchains) {
+        if (!t.measured) continue;
+        if (!measuredByLang.has(t.lang)) measuredByLang.set(t.lang, new Set());
+        measuredByLang.get(t.lang).add(t.version_id);
+      }
+    }
     for (const lang of Object.keys(sel).sort()) {
-      for (const ver of [...sel[lang]].sort()) parts.push(`${lang}:${ver}`);
+      const set = sel[lang];
+      if (!set) continue;
+      const all = measuredByLang.get(lang);
+      if (all && set.size === all.size && [...all].every((v) => set.has(v))) continue;
+      if (set.size === 0) {
+        parts.push(`${lang}:-`);
+        continue;
+      }
+      for (const ver of [...set].sort()) parts.push(`${lang}:${ver}`);
     }
     return parts.join(",");
   }
@@ -54,15 +77,11 @@
     return sel;
   }
 
-  function rowPassesVersions(r, sel, catalogMeasuredOnly) {
+  function rowPassesVersions(r, sel) {
+    if (!sel || typeof sel !== "object") return true;
+    if (!Object.prototype.hasOwnProperty.call(sel, r.lang)) return true;
     const set = sel[r.lang];
-    if (!set || !set.size) {
-      if (catalogMeasuredOnly) {
-        const tc = catalogMeasuredOnly.get(`${r.lang}|${r.version}`);
-        return tc ? tc.measured : true;
-      }
-      return true;
-    }
+    if (!set || set.size === 0) return false;
     return set.has(r.version);
   }
 
