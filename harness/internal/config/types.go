@@ -80,9 +80,18 @@ type Program struct {
 	ID         string       `yaml:"id"`
 	Category   string       `yaml:"category"`
 	Tier       int          `yaml:"tier"`
+	Weight     int          `yaml:"weight,omitempty"`
 	WorkUnits  float64      `yaml:"work_units"`
 	TimeoutSec int          `yaml:"timeout_sec"`
 	Verify     VerifyConfig `yaml:"verify"`
+}
+
+// EffectiveWeight returns program scoring weight (default 1 when omitted or invalid).
+func EffectiveWeight(p Program) int {
+	if p.Weight < 1 {
+		return 1
+	}
+	return p.Weight
 }
 
 type VerifyConfig struct {

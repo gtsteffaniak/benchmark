@@ -1,6 +1,7 @@
 package report_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -37,6 +38,35 @@ func TestGenerateWithPrevDelta(t *testing.T) {
 	}
 	if rep.Redaction == nil || !rep.Redaction.Host {
 		t.Fatal("expected redaction")
+	}
+}
+
+func TestGenerateProgramWeightAndAggregates(t *testing.T) {
+	programs := &config.ProgramsFile{
+		Programs: []config.Program{
+			{ID: "01-hello-startup", Category: "smoke"},
+			{ID: "20-full-finale", Category: "finale", Weight: 2},
+		},
+	}
+	trials := []model.Trial{
+		{Lang: "go", Program: "01-hello-startup", Status: "ok", Timing: model.Timing{WallNS: []int64{10_000_000}}},
+		{Lang: "go", Program: "20-full-finale", Status: "ok", Timing: model.Timing{WallNS: []int64{100_000_000}}},
+	}
+	rep := report.Generate(report.Options{Manifest: model.Manifest{ID: "m"}, Trials: trials, Programs: programs})
+	if len(rep.Programs) != 2 || rep.Programs[1].Weight != 2 {
+		t.Fatalf("programs catalog: %+v", rep.Programs)
+	}
+	for _, row := range rep.Rows {
+		if row.Program == "20-full-finale" && row.Weight != 2 {
+			t.Fatalf("row weight %+v", row)
+		}
+	}
+	if len(rep.LangAggregates) != 1 {
+		t.Fatalf("lang aggregates %+v", rep.LangAggregates)
+	}
+	want := report.WeightedGeometricMean([]float64{10, 100}, []float64{1, 2})
+	if math.Abs(rep.LangAggregates[0].WeightedGeoRuntimeMS-want) > 1e-6 {
+		t.Fatalf("geo %v want %v", rep.LangAggregates[0].WeightedGeoRuntimeMS, want)
 	}
 }
 

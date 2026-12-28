@@ -13,10 +13,21 @@ RUNNER = "bin/bench-runner"
 BUNDLES = Path("bundles")
 SAMPLES = 3
 NATIVE = {"cpp", "rust", "go"}
+# Python first: longest, most fragile in containerized measure runs.
+LANG_ORDER = ("python", "go", "rust", "cpp", "java")
 
 
 def run(*args):
     subprocess.run(args, check=True)
+
+
+def ordered_inventory(inventory):
+    for lang in LANG_ORDER:
+        spec = inventory.get(lang)
+        if not spec:
+            continue
+        for version in spec["versions"]:
+            yield lang, version
 
 
 def runtime_image(lang, version):
@@ -31,15 +42,36 @@ def stage(lang, version, output, phase):
     preparing = phase == "prepare"
     image = version["image"] if preparing else runtime_image(lang, version)
     access = "rw" if preparing else "ro"
-    run("docker", "run", "--rm", "--pull=never", "--network=none",
+    cmd = [
+        "docker", "run", "--rm", "--pull=never", "--network=none",
         "-e", "GOTOOLCHAIN=local", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
         "--tmpfs", "/run/lock/benchmarks:mode=1777", "--tmpfs", "/tmp:exec,mode=1777",
         "-v", f"{Path.cwd()}:/work:ro", "-v", f"{output}:/work/results",
         "-v", f"{Path.cwd()}/.scratch:/work/.scratch:{access}", "-w", "/work",
         "--entrypoint", f"/work/{RUNNER}", image, "verify", "--stage", phase,
-        "--profile", "full", "--lang", lang, "--ver", version["id"])
-    trials, = output.glob("*/trials.jsonl")
-    return [json.loads(line) for line in trials.read_text().splitlines()]
+        "--profile", "full", "--lang", lang, "--ver", version["id"],
+    ]
+    try:
+        proc = subprocess.run(cmd, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(
+            f"{lang} {version['id']} bench-runner verify failed (exit {error.returncode})\n"
+            f"stdout:\n{error.stdout}\nstderr:\n{error.stderr}"
+        ) from error
+    if proc.stdout.strip():
+        print(proc.stdout.strip(), flush=True)
+    if proc.stderr.strip():
+        print(proc.stderr.strip(), flush=True)
+    matches = list(output.glob("*/trials.jsonl"))
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"{lang} {version['id']}: expected exactly one trials.jsonl under {output}, "
+            f"found {len(matches)}"
+        )
+    lines = [line for line in matches[0].read_text().splitlines() if line.strip()]
+    if not lines:
+        raise RuntimeError(f"{lang} {version['id']}: empty trials.jsonl at {matches[0]}")
+    return [json.loads(line) for line in lines]
 
 
 def prepare(lang, versions):
@@ -138,16 +170,15 @@ def validate_report(plan, report):
 def measure(inventory):
     plan = json.loads(subprocess.check_output([RUNNER, "plan", "--profile", "full"]))
     trials = []
-    for lang, spec in inventory.items():
-        for version in spec["versions"]:
-            print(f"::group::{lang} {version['id']}", flush=True)
-            try:
-                with tempfile.TemporaryDirectory() as output:
-                    trials.extend(stage(lang, version, Path(output), "prebuilt"))
-            except (subprocess.CalledProcessError, ValueError) as error:
-                print(f"::error::{error}", flush=True)
-            finally:
-                print("::endgroup::", flush=True)
+    for lang, version in ordered_inventory(inventory):
+        print(f"::group::{lang} {version['id']}", flush=True)
+        try:
+            with tempfile.TemporaryDirectory() as output:
+                batch = stage(lang, version, Path(output), "prebuilt")
+                trials.extend(batch)
+                print(f"::notice::{lang} {version['id']}: {len(batch)} trials", flush=True)
+        finally:
+            print("::endgroup::", flush=True)
     assemble(plan, trials)
     run(RUNNER, "report")
     report = json.loads(Path("site/data/report.json").read_text())

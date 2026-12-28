@@ -28,8 +28,15 @@ func (a *GoAdapter) Build(ctx context.Context, req LaunchRequest) (string, time.
 	if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
 		return "", 0, err
 	}
-	if _, err := os.Stat(filepath.Join(dir, "main.go")); err != nil {
-		return "", 0, fmt.Errorf("missing %s: %w", dir, err)
+	hasMain := false
+	if _, err := os.Stat(filepath.Join(dir, "main.go")); err == nil {
+		hasMain = true
+	}
+	if _, err := os.Stat(filepath.Join(dir, "cmd")); err == nil {
+		hasMain = true
+	}
+	if !hasMain {
+		return "", 0, fmt.Errorf("missing main.go or cmd/ in %s", dir)
 	}
 	if req.ForceRebuild {
 		if err := CleanBuildArtifacts(req.RepoRoot, "go", req.Version.ID, req.ProgramID); err != nil {
@@ -40,11 +47,37 @@ func (a *GoAdapter) Build(ctx context.Context, req LaunchRequest) (string, time.
 		return bin, 0, nil
 	}
 	stage := filepath.Join(req.RepoRoot, ".scratch", "go", req.Version.ID, req.ProgramID, "build")
-	if err := stageGoSource(dir, stage, req.ProgramID); err != nil {
+	if goMultiPackage(dir) {
+		if err := os.RemoveAll(stage); err != nil {
+			return "", 0, err
+		}
+		if err := copyTree(dir, stage); err != nil {
+			return "", 0, err
+		}
+	} else if err := stageGoSource(dir, stage, req.ProgramID); err != nil {
 		return "", 0, err
 	}
-	duration, err := localGoBuild(ctx, stage, bin, req.ProgramID)
+	duration, err := localGoBuildPackage(ctx, stage, bin, req.ProgramID)
 	return bin, duration, err
+}
+
+func localGoBuildPackage(ctx context.Context, dir, bin, progID string) (time.Duration, error) {
+	if err := ensureDir(bin); err != nil {
+		return 0, err
+	}
+	if err := ensureGoMod(dir, progID); err != nil {
+		return 0, err
+	}
+	pkg := "."
+	if st, err := os.Stat(filepath.Join(dir, "cmd")); err == nil && st.IsDir() {
+		entries, _ := os.ReadDir(filepath.Join(dir, "cmd"))
+		if len(entries) == 1 && entries[0].IsDir() {
+			pkg = "./cmd/" + entries[0].Name()
+		} else {
+			pkg = "./cmd/finale"
+		}
+	}
+	return runCmd(ctx, dir, []string{"GOPROXY=off"}, "go", "build", "-o", bin, pkg)
 }
 
 func stageGoSource(srcDir, stageDir, progID string) error {
@@ -74,7 +107,16 @@ func (a *GoAdapter) LaunchArgs(req LaunchRequest, built string) []string {
 // PrimeGoImports compiles only the workload's dependencies. A new toolchain
 // container has an empty Go build cache, even for the standard library.
 func PrimeGoImports(ctx context.Context, root, program string) (time.Duration, error) {
-	src := filepath.Join(programDir(root, "go", program), "main.go")
+	dir := programDir(root, "go", program)
+	if goMultiPackage(dir) {
+		stage := filepath.Join(root, ".scratch", "go", "_prime", program, "build")
+		_ = os.RemoveAll(stage)
+		if err := copyTree(dir, stage); err != nil {
+			return 0, err
+		}
+		return localGoBuildPackage(ctx, stage, filepath.Join(stage, "_prime_bin"), program)
+	}
+	src := filepath.Join(dir, "main.go")
 	file, err := parser.ParseFile(token.NewFileSet(), src, nil, parser.ImportsOnly)
 	if err != nil {
 		return 0, err

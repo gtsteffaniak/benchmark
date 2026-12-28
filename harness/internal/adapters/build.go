@@ -56,33 +56,46 @@ func localRustBuild(ctx context.Context, dir, bin string) (time.Duration, error)
 	if err := ensureDir(bin); err != nil {
 		return 0, err
 	}
-	src := filepath.Join(dir, "main.rs")
-	if _, err := os.Stat(filepath.Join(dir, "Cargo.toml")); os.IsNotExist(err) {
-		return runCmd(ctx, dir, nil, "rustc", "-O", "-o", bin, src)
+	if _, err := os.Stat(filepath.Join(dir, "Cargo.toml")); err == nil {
+		targetDir := filepath.Dir(filepath.Dir(bin))
+		return runCmd(ctx, dir, []string{"CARGO_TARGET_DIR=" + targetDir}, "cargo", "build", "--release", "--quiet")
 	}
-	targetDir := filepath.Dir(filepath.Dir(bin))
-	return runCmd(ctx, dir, []string{"CARGO_TARGET_DIR=" + targetDir}, "cargo", "build", "--release", "--quiet")
+	src := rustEntry(dir)
+	return runCmd(ctx, dir, nil, "rustc", "-O", "-o", bin, src)
 }
 
-func localCppBuild(ctx context.Context, dir, bin, cxx string) (time.Duration, error) {
+func localCppBuild(ctx context.Context, dir, bin, cxx string, opt string) (time.Duration, error) {
 	if cxx == "" {
 		cxx = "g++"
+	}
+	if opt == "" {
+		opt = "-O0"
 	}
 	if err := ensureDir(bin); err != nil {
 		return 0, err
 	}
-	src := filepath.Join(dir, "main.cpp")
-	return runCmd(ctx, dir, nil, cxx, "-std=c++20", "-O0", "-pthread", "-o", bin, src)
+	srcs, err := listCppSources(dir)
+	if err != nil {
+		return 0, err
+	}
+	args := []string{"-std=c++20", opt, "-pthread", "-o", bin}
+	args = append(args, srcs...)
+	return runCmd(ctx, dir, nil, cxx, args...)
 }
 
 func localJavaBuild(ctx context.Context, repoRoot, dir, classDir string) (time.Duration, error) {
 	if err := os.MkdirAll(classDir, 0o755); err != nil {
 		return 0, err
 	}
-	src := filepath.Join(dir, "Main.java")
-	harness := filepath.Join(repoRoot, "harness", "support", "java", "BenchHarness.java")
-	if _, err := os.Stat(harness); err == nil {
-		return runCmd(ctx, dir, nil, "javac", "-d", classDir, harness, src)
+	srcs, err := listJavaSources(dir)
+	if err != nil {
+		return 0, err
 	}
-	return runCmd(ctx, dir, nil, "javac", "-d", classDir, src)
+	harness := filepath.Join(repoRoot, "harness", "support", "java", "BenchHarness.java")
+	args := []string{"-d", classDir}
+	if _, err := os.Stat(harness); err == nil {
+		args = append(args, harness)
+	}
+	args = append(args, srcs...)
+	return runCmd(ctx, dir, nil, "javac", args...)
 }

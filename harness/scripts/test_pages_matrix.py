@@ -39,6 +39,13 @@ class PagesMatrixTest(unittest.TestCase):
             self.assertEqual(verified["timing"]["build_wall_ns"], build["BuildWallNS"])
             self.assertEqual(verified["timing"]["artifact_bytes"], build["ArtifactBytes"])
 
+    def test_measure_orders_python_first(self):
+        root = Path(__file__).resolve().parents[2]
+        languages = yaml.safe_load((root / "config/toolchains.yaml").read_text())["languages"]
+        order = [lang for lang, _ in matrix.ordered_inventory(languages)]
+        self.assertEqual(order[0], "python")
+        self.assertGreater(len(order), 10)
+
     def test_full_report(self):
         root = Path(__file__).resolve().parents[2]
         with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
@@ -58,7 +65,7 @@ class PagesMatrixTest(unittest.TestCase):
                 matrix.measure(yaml.safe_load(Path("config/toolchains.yaml").read_text())["languages"])
             report = json.loads(Path("site/data/report.json").read_text())
             self.assertEqual(report["summary"]["toolchains_measured"], 33)
-            self.assertEqual(report["summary"]["passed"], 594)
+            self.assertEqual(report["summary"]["passed"], 660)
             self.assertEqual(report["profile"], "verify")
             self.assertEqual(report["protocol"]["driver"], "docker")
 

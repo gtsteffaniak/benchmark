@@ -130,6 +130,21 @@
     return chart;
   }
 
+  function programTitleEl(p) {
+    const w = BI.programWeight ? BI.programWeight(p) : 1;
+    if (w <= 1) return el("span", { text: p.id });
+    return el(
+      "span",
+      { className: "program-title" },
+      el("span", { text: p.id }),
+      el("span", {
+        className: "weight-badge",
+        text: `${w}× weight`,
+        title: "Counts twice in weighted overall averages, geometric means, and win totals.",
+      }),
+    );
+  }
+
   function programCatalog(report) {
     if (report.programs && report.programs.length) {
       return report.programs.slice().sort((a, b) => a.id.localeCompare(b.id));
@@ -570,6 +585,8 @@
   }
 
   function computeLangWins(report) {
+    const catalog = programCatalog(report);
+    const weightById = new Map(catalog.map((p) => [p.id, BI.programWeight ? BI.programWeight(p) : 1]));
     const byProg = new Map();
     for (const r of okRows(report)) {
       const rt = L.runtimeMs ? L.runtimeMs(r) : r.median_wall_ms;
@@ -578,8 +595,9 @@
       if (!cur || rt < cur.rt) byProg.set(r.program, { lang: r.lang, rt });
     }
     const wins = new Map();
-    for (const { lang } of byProg.values()) {
-      wins.set(lang, (wins.get(lang) || 0) + 1);
+    for (const [program, { lang }] of byProg) {
+      const w = weightById.get(program) || (BI.rowWeight ? BI.rowWeight({ program }, report) : 1);
+      wins.set(lang, (wins.get(lang) || 0) + w);
     }
     return [...wins.entries()].sort((a, b) => b[1] - a[1]);
   }
@@ -598,7 +616,16 @@
       );
       grid.appendChild(card);
     }
-    return el("section", { className: "panel" }, el("h2", { text: "KPI winners" }), el("p", { className: "muted", text: "Programs where this language had the lowest median run time." }), grid);
+    return el(
+      "section",
+      { className: "panel" },
+      el("h2", { text: "KPI winners" }),
+      el("p", {
+        className: "muted",
+        text: "Weighted program wins (20-full-finale counts 2×) by lowest median run time per workload.",
+      }),
+      grid,
+    );
   }
 
   function renderDonuts(report) {
@@ -668,7 +695,10 @@
       "section",
       { className: "panel" },
       el("h2", { text: "Language comparison" }),
-      el("p", { className: "muted", text: "Geometric mean of per-program median run time, build time, and artifact size (lower is better for each; normalized per metric)." }),
+      el("p", {
+        className: "muted",
+        text: "Weighted geometric mean of per-program medians (20-full-finale counts 2×) for runtime, build, and artifact size; normalized per metric (lower raw values are better).",
+      }),
       el("div", { className: "chart-box" }, canvas),
     );
 
@@ -683,13 +713,11 @@
 
     const datasets = aspects.map((asp) => {
       const geoByLang = langs.map((lang) => {
-        const vals = okRows(report)
+        const pairs = okRows(report)
           .filter((r) => r.lang === lang)
-          .map((r) => asp.pick(r))
-          .filter((v) => v != null && v > 0);
-        if (!vals.length) return null;
-        const logSum = vals.reduce((a, v) => a + Math.log(v), 0);
-        return Math.exp(logSum / vals.length);
+          .map((r) => ({ value: asp.pick(r), weight: BI.rowWeight ? BI.rowWeight(r, report) : 1 }))
+          .filter((p) => p.value != null && p.value > 0);
+        return BI.weightedGeometricMean ? BI.weightedGeometricMean(pairs) : null;
       });
       const max = Math.max(...geoByLang.filter((v) => v != null));
       return {
@@ -761,12 +789,12 @@
         className: "muted",
         text:
           subtitle ||
-          "Average across measured workloads (selected versions). Elapsed time is clock time from start to finish of the process.",
+          "Weighted average across measured workloads (20-full-finale counts 2×). Elapsed time is clock time from start to finish of the process.",
       }),
       el("div", { className: "chart-box" }, canvas),
     );
     const rows = filteredOkRows(state.report);
-    const avgs = BI.avgByLang(rows, pick);
+    const avgs = BI.avgByLang ? BI.avgByLang(rows, pick, state.report) : new Map();
     if (!avgs.size) {
       section.querySelector(".chart-box").replaceWith(el("p", { className: "hint", text: "No applicable measurements for this selection." }));
       return section;
@@ -824,9 +852,18 @@
       }
       section.append(totals);
     }
-    section.append(el("h3", { text: "Run time" }),
-      el("p", { text: "The same host runs one program at a time. Each sample includes process startup through exit, including JVM startup. The hello program measures a minimal launch and is never subtracted from another workload." }),
-      el("p", { text: "Workload categories describe the task. Memory allocation means creating and discarding objects. The metric tells you what the chart measures." }));
+    section.append(
+      el("h3", { text: "Run time" }),
+      el("p", {
+        text: "The same host runs one program at a time. Each sample includes process startup through exit, including JVM startup. The hello program measures a minimal launch and is never subtracted from another workload.",
+      }),
+      el("p", {
+        text: "Overall language averages, geometric comparisons, and KPI win totals use workload weights from config/programs.yaml (default 1). 20-full-finale counts twice in those aggregates.",
+      }),
+      el("p", {
+        text: "Workload categories describe the task. Memory allocation means creating and discarding objects. The metric tells you what the chart measures.",
+      }),
+    );
     const protocol = report.protocol;
     if (protocol?.samples_per_trial) {
       section.append(el("p", { text: `${protocol.warmup_rounds ?? 0} discarded launches and ${protocol.samples_per_trial} measured launches per result. Charts use the median by default.` }));
@@ -841,7 +878,12 @@
     const charts = el("div", { className: "overview-charts" });
     main.appendChild(charts);
     charts.append(
-      langAvgChart("Average run time", "ms", L.runtimeMs, "Mean of per-workload medians, including process startup."),
+      langAvgChart(
+        "Average run time",
+        "ms",
+        L.runtimeMs,
+        "Weighted mean of per-workload medians (20-full-finale counts 2×), including process startup.",
+      ),
       langAvgChart("Average build time", "ms", (r) => r.lang === "python" ? null : r.build_dev_ms,
         "Compiler command including native linking. See Methodology below for Go preparation costs."),
       langAvgChart("Average artifact size", "KiB", (r) => r.artifact_dev_kb,
@@ -1012,7 +1054,7 @@
         el(
           "tr",
           {},
-          el("td", { className: "sticky", text: p.id }),
+          el("td", { className: "sticky" }, programTitleEl(p)),
           el("td", { text: L.categoryLabel ? L.categoryLabel(p.category || r?.category) : escapeCell(p.category) }),
           el("td", { text: languageName(tc.lang) }),
           el("td", { text: label, title: tc.version_id }),
@@ -1207,7 +1249,7 @@
     const tbody = el("tbody");
 
     for (const p of programs) {
-      const tr = el("tr", {}, el("th", { className: "sticky", scope: "row", text: p.id }));
+      const tr = el("tr", {}, el("th", { className: "sticky", scope: "row" }, programTitleEl(p)));
       let prevMs = null;
       let firstMs = null;
       let lastMs = null;
@@ -1285,7 +1327,7 @@
     panel.appendChild(
       el("p", {
         className: "muted",
-        text: "Mean of the workload medians for each version, including process startup.",
+        text: "Weighted mean of workload medians (20-full-finale counts 2×) for each version, including process startup.",
       }),
     );
 
@@ -1302,8 +1344,10 @@
     const labels = visible.map((v) => v.display_label || v.version_id);
     const data = visible.map((v) => {
       const rows = okRows(report).filter((r) => r.lang === lang && r.version === v.version_id);
-      const vals = rows.map(pick).filter((x) => x != null);
-      return vals.length ? BI.avg(vals) : null;
+      const pairs = rows
+        .map((r) => ({ value: pick(r), weight: BI.rowWeight ? BI.rowWeight(r, report) : 1 }))
+        .filter((p) => p.value != null && p.value > 0);
+      return BI.weightedArithmeticMean ? BI.weightedArithmeticMean(pairs) : null;
     });
 
     registerChart({

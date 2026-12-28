@@ -14,11 +14,79 @@
     return v.reduce((a, b) => a + b, 0) / v.length;
   }
 
-  function avgByLang(rows, pick) {
+  function effectiveWeight(n) {
+    const w = Number(n);
+    return Number.isFinite(w) && w > 0 ? w : 1;
+  }
+
+  function rowWeight(r, report) {
+    if (r && r.weight > 0) return r.weight;
+    if (report?.programs) {
+      const p = report.programs.find((x) => x.id === r.program);
+      if (p && p.weight > 0) return p.weight;
+    }
+    return 1;
+  }
+
+  function programWeight(p) {
+    return effectiveWeight(p && p.weight);
+  }
+
+  function weightedArithmeticMean(pairs) {
+    let sum = 0;
+    let wsum = 0;
+    for (const { value, weight } of pairs) {
+      const v = Number(value);
+      const w = effectiveWeight(weight);
+      if (!Number.isFinite(v) || v <= 0) continue;
+      sum += w * v;
+      wsum += w;
+    }
+    if (!wsum) return null;
+    return sum / wsum;
+  }
+
+  function weightedGeometricMean(pairs) {
+    let logSum = 0;
+    let wsum = 0;
+    for (const { value, weight } of pairs) {
+      const v = Number(value);
+      const w = effectiveWeight(weight);
+      if (!Number.isFinite(v) || v <= 0) continue;
+      logSum += w * Math.log(v);
+      wsum += w;
+    }
+    if (!wsum) return null;
+    return Math.exp(logSum / wsum);
+  }
+
+  function avgByLang(rows, pick, report) {
     const out = new Map();
     for (const lang of new Set(rows.map((r) => r.lang))) {
-      const mean = avg(rows.filter((r) => r.lang === lang).map(pick));
+      const langRows = rows.filter((r) => r.lang === lang);
+      const pairs = [];
+      for (const r of langRows) {
+        const value = pick(r);
+        if (value == null || !Number.isFinite(value) || value <= 0) continue;
+        pairs.push({ value, weight: rowWeight(r, report) });
+      }
+      const mean = weightedArithmeticMean(pairs);
       if (mean != null) out.set(lang, mean);
+    }
+    return out;
+  }
+
+  function weightedGeoByLang(rows, pick, report) {
+    const out = new Map();
+    for (const lang of new Set(rows.map((r) => r.lang))) {
+      const pairs = [];
+      for (const r of rows.filter((x) => x.lang === lang)) {
+        const value = pick(r);
+        if (value == null || !Number.isFinite(value) || value <= 0) continue;
+        pairs.push({ value, weight: rowWeight(r, report) });
+      }
+      const geo = weightedGeometricMean(pairs);
+      if (geo != null) out.set(lang, geo);
     }
     return out;
   }
@@ -156,7 +224,13 @@
   global.BenchmarkInsights = {
     formatGiB,
     avg,
+    effectiveWeight,
+    rowWeight,
+    programWeight,
+    weightedArithmeticMean,
+    weightedGeometricMean,
     avgByLang,
+    weightedGeoByLang,
     parseVersionSelection,
     serializeVersionSelection,
     defaultVersionSelection,

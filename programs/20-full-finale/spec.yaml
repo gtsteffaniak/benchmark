@@ -1,0 +1,17 @@
+version: 1
+program: 20-full-finale
+description: Multi-module job service running all workload kernels in parallel.
+
+result_line: "RESULT version={version} program={program} mode={mode} jobs={jobs} workers={workers} stages={stages} checksum={checksum}"
+
+defaults:
+  verify:
+    workers: 8
+    stages: 3
+  bench:
+    workers: 16
+    stages: 5
+
+fixtures:
+  verify: null
+  bench: null

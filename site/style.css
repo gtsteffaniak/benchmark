@@ -745,6 +745,27 @@ tbody tr:hover td:first-child {
   color: var(--green);
 }
 
+.program-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.weight-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--yellow);
+  background: rgba(255, 207, 112, 0.12);
+  border: 1px solid rgba(255, 207, 112, 0.35);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  cursor: help;
+}
+
 .delta-chip.regressed {
   color: var(--red);
 }

@@ -19,9 +19,9 @@ func TestBuildFullMatrix(t *testing.T) {
 	if plan.Manifest.Schema != "manifest/v1" {
 		t.Fatalf("schema %q", plan.Manifest.Schema)
 	}
-	// verify profile: 18 programs × 5 pinned langs
-	if got := len(plan.Manifest.Matrix); got != 18*5 {
-		t.Fatalf("matrix cells = %d, want %d", got, 18*5)
+	// verify profile: 20 programs × 5 pinned langs
+	if got := len(plan.Manifest.Matrix); got != 20*5 {
+		t.Fatalf("matrix cells = %d, want %d", got, 20*5)
 	}
 }
 

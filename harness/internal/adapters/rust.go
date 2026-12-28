@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
@@ -26,8 +25,9 @@ func (a *RustAdapter) Probe(ctx context.Context, ver config.VersionEntry) error 
 func (a *RustAdapter) Build(ctx context.Context, req LaunchRequest) (string, time.Duration, error) {
 	dir := programDir(req.RepoRoot, "rust", req.ProgramID)
 	bin := scratchBin(req.RepoRoot, "rust", req.Version.ID, req.ProgramID)
-	if _, err := os.Stat(filepath.Join(dir, "main.rs")); err != nil {
-		return "", 0, fmt.Errorf("missing %s: %w", dir, err)
+	entry := rustEntry(dir)
+	if _, err := os.Stat(entry); err != nil {
+		return "", 0, fmt.Errorf("missing rust entry %s: %w", entry, err)
 	}
 	if req.ForceRebuild {
 		if err := CleanBuildArtifacts(req.RepoRoot, "rust", req.Version.ID, req.ProgramID); err != nil {
