@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gtsteffaniak/benchmark/schemas/programs.v1.json",
+  "title": "BenchmarkPrograms",
+  "type": "object",
+  "required": ["schema", "programs"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "programs/v1" },
+    "programs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "tier", "work_units", "timeout_sec", "verify"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "category": { "type": "string" },
+          "tier": { "type": "integer", "minimum": 0 },
+          "work_units": { "type": "number", "minimum": 0 },
+          "timeout_sec": { "type": "integer", "minimum": 1 },
+          "weight": { "type": "integer", "minimum": 1, "default": 1 },
+          "verify": {
+            "type": "object",
+            "required": ["mode", "tolerance"],
+            "additionalProperties": false,
+            "properties": {
+              "mode": { "type": "string" },
+              "tolerance": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

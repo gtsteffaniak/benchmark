@@ -42,6 +42,7 @@ func Generate(opts Options) model.Report {
 			VersionLabel:  MajorDisplayLabel(t.Lang, t.Version),
 			Program:       t.Program,
 			Category:      programCategory(opts.Programs, t.Program),
+			Weight:        config.ProgramWeight(opts.Programs, t.Program),
 			Status:        t.Status,
 			MedianWallMS:  float64(med) / 1e6,
 			P95WallMS:     float64(p95) / 1e6,
@@ -142,6 +143,7 @@ func Generate(opts Options) model.Report {
 		Toolchains: FilterMeasuredToolchains(
 			BuildToolchainCatalog(derefToolchains(opts.Toolchains), measured),
 		),
+		LangAggregates: BuildLangAggregates(rows),
 	}
 	if opts.RedactHost {
 		rep.Redaction = &model.Redaction{Host: true, Paths: true}

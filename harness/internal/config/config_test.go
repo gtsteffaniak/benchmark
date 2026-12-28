@@ -51,6 +51,9 @@ func TestStrictRejectsUnknownKey(t *testing.T) {
 func TestProgramByID(t *testing.T) {
 	root, _ := config.RepoRoot()
 	programs, _ := config.LoadPrograms(root)
+	if prog, ok := config.ProgramByID(programs, "20-full-finale"); !ok || config.EffectiveWeight(prog) != 2 {
+		t.Fatalf("20-full-finale weight = %v, want 2", config.EffectiveWeight(prog))
+	}
 	if _, ok := config.ProgramByID(programs, "01-hello-startup"); !ok {
 		t.Fatal("01-hello-startup missing")
 	}

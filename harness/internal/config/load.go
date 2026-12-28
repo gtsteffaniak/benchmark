@@ -59,6 +59,16 @@ func ProgramByID(p *ProgramsFile, id string) (Program, bool) {
 	return Program{}, false
 }
 
+func ProgramWeight(p *ProgramsFile, id string) int {
+	if p == nil {
+		return 1
+	}
+	if prog, ok := ProgramByID(p, id); ok {
+		return EffectiveWeight(prog)
+	}
+	return 1
+}
+
 func ProfileByName(p *ProfilesFile, name string) (Profile, error) {
 	prof, ok := p.Profiles[name]
 	if !ok {

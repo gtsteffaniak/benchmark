@@ -118,6 +118,7 @@ programs:
   - id: 20-full-finale
     category: finale
     tier: 2
+    weight: 2
     work_units: 2000000
     timeout_sec: 600
     verify: { mode: hash, tolerance: 0 }

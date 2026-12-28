@@ -121,6 +121,7 @@ type Report struct {
 	Protocol         *RunProtocol      `json:"protocol,omitempty"`
 	Programs         []ReportProgram   `json:"programs,omitempty"`
 	Toolchains       []ReportToolchain `json:"toolchains,omitempty"`
+	LangAggregates   []LangAggregate   `json:"lang_aggregates,omitempty"`
 }
 
 // BuildProv records which git ref produced this published report.
@@ -178,6 +179,13 @@ type ReportProgram struct {
 	ID       string `json:"id"`
 	Category string `json:"category"`
 	Tier     int    `json:"tier,omitempty"`
+	Weight   int    `json:"weight,omitempty"`
+}
+
+type LangAggregate struct {
+	Lang                  string  `json:"lang"`
+	WeightedMeanRuntimeMS float64 `json:"weighted_mean_runtime_ms,omitempty"`
+	WeightedGeoRuntimeMS  float64 `json:"weighted_geo_runtime_ms,omitempty"`
 }
 
 type ReportToolchain struct {
@@ -197,6 +205,7 @@ type ReportRow struct {
 	VersionLabel    string  `json:"version_label,omitempty"`
 	Program         string  `json:"program"`
 	Category        string  `json:"category,omitempty"`
+	Weight          int     `json:"weight,omitempty"`
 	Status          string  `json:"status"`
 	MedianWallMS    float64 `json:"median_wall_ms"`
 	P95WallMS       float64 `json:"p95_wall_ms,omitempty"`

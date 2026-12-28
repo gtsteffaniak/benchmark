@@ -39,10 +39,12 @@ func FilterMeasuredToolchains(in []model.ReportToolchain) []model.ReportToolchai
 func BuildProgramCatalog(programs config.ProgramsFile) []model.ReportProgram {
 	out := make([]model.ReportProgram, 0, len(programs.Programs))
 	for _, p := range programs.Programs {
+		w := config.EffectiveWeight(p)
 		out = append(out, model.ReportProgram{
 			ID:       p.ID,
 			Category: p.Category,
 			Tier:     p.Tier,
+			Weight:   w,
 		})
 	}
 	return out
