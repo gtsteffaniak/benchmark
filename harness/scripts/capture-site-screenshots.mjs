@@ -6,15 +6,9 @@ const OUT = "/opt/cursor/artifacts";
 const views = [
   { name: "overview", view: "overview", w: 1440, h: 900 },
   { name: "tables", view: "tables", w: 1440, h: 900 },
-  { name: "graphs-all", view: "graphs", w: 1440, h: 900, setup: async (page) => {
-    await page.evaluate(() => { location.hash = "view=graphs"; });
-    await page.reload({ waitUntil: "networkidle" });
-    await page.click('input[type="checkbox"]');
-    await page.waitForTimeout(600);
-  }},
+  { name: "graphs-all", view: "graphs", w: 1440, h: 900 },
+  { name: "versions", view: "versions", w: 1440, h: 900 },
   { name: "trends", view: "trends", w: 1440, h: 900 },
-  { name: "matrix", view: "matrix", w: 1440, h: 900 },
-  { name: "tradeoffs", view: "tradeoffs", w: 1440, h: 900 },
   { name: "overview-mobile", view: "overview", w: 390, h: 844 },
 ];
 

@@ -3,9 +3,12 @@ package adapters
 import (
 	"context"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 )
@@ -67,4 +70,26 @@ func stageGoSource(srcDir, stageDir, progID string) error {
 
 func (a *GoAdapter) LaunchArgs(req LaunchRequest, built string) []string {
 	return []string{built, "--mode=verify"}
+}
+
+// PrimeGoImports compiles only the workload's dependencies. A new toolchain
+// container has an empty Go build cache, even for the standard library.
+func PrimeGoImports(ctx context.Context, root, program string) error {
+	src := filepath.Join(programDir(root, "go", program), "main.go")
+	file, err := parser.ParseFile(token.NewFileSet(), src, nil, parser.ImportsOnly)
+	if err != nil {
+		return err
+	}
+	args := []string{"build"}
+	for _, imp := range file.Imports {
+		pkg, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			return err
+		}
+		args = append(args, pkg)
+	}
+	if len(args) == 1 {
+		return nil
+	}
+	return runCmd(ctx, root, []string{"GOPROXY=off"}, "go", args...)
 }

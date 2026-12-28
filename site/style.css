@@ -630,6 +630,48 @@ tbody tr:hover td:first-child {
   gap: 0.65rem;
 }
 
+.reset-chips, .version-actions button {
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  cursor: pointer;
+}
+
+.reset-chips {
+  margin-left: auto;
+  border: 1px solid var(--border);
+}
+
+.version-actions {
+  border: 1px solid var(--border);
+  display: flex;
+  border-radius: 8px;
+}
+
+.version-actions button:hover, .reset-chips:hover {
+  background: var(--card-elevated);
+  color: var(--accent);
+}
+
+.graph-values {
+  padding-block: 0.5rem;
+}
+
+.graph-values dl {
+  margin-top: 0.75rem;
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 0.85rem;
+}
+
+.graph-values dd {
+  text-align: right;
+}
+
 .version-lang-row {
   display: flex;
   flex-wrap: wrap;
@@ -723,6 +765,10 @@ tbody tr:hover td:first-child {
 
   .chart-box {
     height: 220px;
+  }
+
+  .version-actions {
+    margin-left: auto;
   }
 
   .lang-pills .muted, .version-pills {

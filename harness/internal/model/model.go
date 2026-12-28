@@ -199,7 +199,7 @@ type ReportRow struct {
 	Status          string  `json:"status"`
 	MedianWallMS    float64 `json:"median_wall_ms"`
 	P95WallMS       float64 `json:"p95_wall_ms,omitempty"`
-	WarmWallMS      float64 `json:"warm_wall_ms,omitempty"`
+	MedianCPUMS     float64 `json:"median_cpu_ms,omitempty"`
 	StartupMS       float64 `json:"startup_ms,omitempty"`
 	MedianUserMS    float64 `json:"median_user_ms,omitempty"`
 	MedianSysMS     float64 `json:"median_sys_ms,omitempty"`

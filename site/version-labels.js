@@ -10,9 +10,9 @@
   };
 
   const categoryLabels = {
-    smoke: "Smoke",
+    smoke: "Startup check",
     parse: "Parse",
-    alloc: "Allocation",
+    alloc: "Memory allocation",
     compute: "Compute",
     graph: "Graph",
     io: "I/O",
@@ -32,14 +32,16 @@
     return categoryLabels[key] || key;
   }
 
-  /** Clock elapsed time (ms) for cross-language comparisons (Java uses warm path when present). */
+  // Older reports contain clamped Java estimates. Compare the measured
+  // process duration for every language, including those historical reports.
   function runtimeMs(row) {
-    if (!row) return null;
-    const warm = row.warm_wall_ms;
-    if (warm != null && !Number.isNaN(Number(warm))) return Number(warm);
-    const med = row.median_wall_ms;
-    if (med != null && !Number.isNaN(Number(med))) return Number(med);
-    return null;
+    const ms = row?.median_wall_ms;
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
+  }
+
+  function cpuMs(row) {
+    const ms = row.median_cpu_ms ?? ((row.median_user_ms ?? 0) + (row.median_sys_ms ?? 0));
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
   }
 
   function goMajorLabel(versionID) {
@@ -93,6 +95,7 @@
     categoryLabel,
     langColor,
     runtimeMs,
+    cpuMs,
     majorDisplayLabel,
     rowVersionLabel,
   };

@@ -47,3 +47,4 @@ jobs:
       - run: make verify BENCH_LANG=go
       - run: make verify BENCH_LANG=python
       - run: node --check site/app.js
+      - run: node --test harness/scripts/test-report.mjs

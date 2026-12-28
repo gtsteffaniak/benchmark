@@ -75,6 +75,11 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 			return trial, err
 		}
 	} else {
+		if req.Lang == "go" {
+			if err := adapters.PrimeGoImports(ctx, req.RepoRoot, req.ProgramID); err != nil {
+				return trial, fmt.Errorf("prime Go imports: %w", err)
+			}
+		}
 		start := time.Now()
 		path, err := ad.Build(ctx, req)
 		build.BuildWallNS = time.Since(start).Nanoseconds()
@@ -98,39 +103,43 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 	args := ad.LaunchArgs(req, built)
 	progDir := adapters.ProgramDir(opts.RepoRoot, opts.Cell.Lang, opts.Cell.Program)
 
-	var pr procResult
-	if opts.Cell.Lang == "java" {
-		pr = runJava(ctx, progDir, built, []string{"Main", "--mode=verify"}, false)
-		trial.Timing.StartupWallNS = pr.WallNS
-		if opts.Cell.Program == "01-hello-startup" {
-			// Already captured.
-		}
-	} else {
-		pr = runProc(ctx, progDir, args, false)
-	}
-	out := pr.Stdout
-	runErr := pr.Err
-
-	trial.Timing.WallNS = []int64{pr.WallNS}
-	trial.Timing.UserNS = []int64{pr.UserNS}
-	trial.Timing.SysNS = []int64{pr.SysNS}
-	trial.RecordedAt = time.Now().UTC()
-
-	if runErr != nil {
-		trial.Error = fmt.Sprintf("%v: %s", runErr, strings.TrimSpace(string(out)))
-		return trial, nil
-	}
 	expected, err := verify.LoadGoldenResult(opts.RepoRoot, opts.Cell.Program)
 	if err != nil {
-		trial.Error = fmt.Sprintf("golden: %v", err)
-		return trial, nil
+		return trial, fmt.Errorf("golden: %w", err)
 	}
-	oc := verify.VerifyOutput(opts.Prog, out, expected)
-	trial.Verify = &model.Verify{OK: oc.OK, ResultLine: oc.ResultLine, Message: oc.Message}
-	if !oc.OK {
-		trial.Error = oc.Message
-		return trial, nil
+
+	// Pages measures fresh processes. Discard the first launch to prime file
+	// caches, then take a median so one slow launch cannot dominate the cell.
+	warmups, samples := 0, 1
+	if opts.Stage == "prebuilt" {
+		warmups, samples = 1, 3
 	}
+	for i := 0; i < warmups+samples; i++ {
+		var pr procResult
+		if opts.Cell.Lang == "java" {
+			pr = runJava(ctx, progDir, built, []string{"Main", "--mode=verify"}, false)
+		} else {
+			pr = runProc(ctx, progDir, args, false)
+		}
+		if pr.Err != nil {
+			return trial, fmt.Errorf("launch %d: %w: %s", i+1, pr.Err, strings.TrimSpace(string(pr.Stderr)))
+		}
+		oc := verify.VerifyOutput(opts.Prog, pr.Stdout, expected)
+		trial.Verify = &model.Verify{OK: oc.OK, ResultLine: oc.ResultLine, Message: oc.Message}
+		if !oc.OK {
+			return trial, fmt.Errorf("launch %d: %s", i+1, oc.Message)
+		}
+		if i < warmups {
+			continue
+		}
+		if pr.WallNS <= 0 {
+			return trial, fmt.Errorf("invalid wall time on launch %d", i+1)
+		}
+		trial.Timing.WallNS = append(trial.Timing.WallNS, pr.WallNS)
+		trial.Timing.UserNS = append(trial.Timing.UserNS, pr.UserNS)
+		trial.Timing.SysNS = append(trial.Timing.SysNS, pr.SysNS)
+	}
+	trial.RecordedAt = time.Now().UTC()
 	trial.Status = "ok"
 	return trial, nil
 }

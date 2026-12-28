@@ -9,37 +9,16 @@
   }
 
   function avg(values) {
-    const v = values.filter((x) => x != null && !Number.isNaN(x) && x >= 0);
+    const v = values.filter((x) => Number.isFinite(x) && x > 0);
     if (!v.length) return null;
     return v.reduce((a, b) => a + b, 0) / v.length;
   }
 
-  /** Ignore values that look like missing measurements (not failed trials). */
-  function metricSampleOk(row, metric, value) {
-    if (value == null || Number.isNaN(value)) return false;
-    if (metric === "build_dev_ms") {
-      if (row.lang === "python") return false;
-      return value >= 50;
-    }
-    if (metric === "runtime" || metric === "warm_wall_ms" || metric === "median_wall_ms") {
-      return value > 0;
-    }
-    return value > 0;
-  }
-
-  function avgByLang(rows, pick, metricId) {
+  function avgByLang(rows, pick) {
     const out = new Map();
     for (const lang of new Set(rows.map((r) => r.lang))) {
-      const vals = rows
-        .filter((r) => r.lang === lang)
-        .map((r) => {
-          const v = pick(r);
-          if (metricId && !metricSampleOk(r, metricId, v)) return null;
-          return v;
-        })
-        .filter((x) => x != null && x > 0);
-      const a = avg(vals);
-      if (a != null) out.set(lang, a);
+      const mean = avg(rows.filter((r) => r.lang === lang).map(pick));
+      if (mean != null) out.set(lang, mean);
     }
     return out;
   }

@@ -35,6 +35,7 @@ class PagesMatrixTest(unittest.TestCase):
             trials = [json.loads(p.read_text()) for p in Path("results").glob("*/trials.jsonl")]
             verified, = [t for t in trials if t["status"] == "ok"]
             self.assertTrue(verified["verify"]["ok"])
+            self.assertEqual(len(verified["timing"]["wall_ns"]), 3)
             self.assertEqual(verified["timing"]["build_wall_ns"], build["BuildWallNS"])
             self.assertEqual(verified["timing"]["artifact_bytes"], build["ArtifactBytes"])
 
@@ -48,7 +49,9 @@ class PagesMatrixTest(unittest.TestCase):
             def fake_measure(lang, version, output, phase):
                 self.assertEqual(phase, "prebuilt")
                 return [dict(lang=lang, version=version["id"], program=p["id"], status="ok",
-                             verify={"ok": True}, timing={"wall_ns": [1000000]}) for p in programs]
+                             verify={"ok": True}, timing={"wall_ns": [1000000] * 3,
+                             "user_ns": [0] * 3, "sys_ns": [200000] * 3,
+                             "build_wall_ns": 8000000, "artifact_bytes": 1024}) for p in programs]
 
             with patch.object(matrix, "RUNNER", runner), patch.object(matrix, "stage", fake_measure):
                 matrix.measure(yaml.safe_load(Path("config/toolchains.yaml").read_text())["languages"])
@@ -57,6 +60,17 @@ class PagesMatrixTest(unittest.TestCase):
             self.assertEqual(report["summary"]["passed"], 594)
             self.assertEqual(report["profile"], "verify")
             self.assertEqual(report["protocol"]["driver"], "docker")
+
+    def test_reject_bad_measurements(self):
+        row = dict(lang="go", version="1.21.13", program="01-hello-startup", trial_count=3,
+                   median_wall_ms=1, p95_wall_ms=2, startup_ms=1, median_cpu_ms=0.5,
+                   cpu_pct=50, artifact_dev_kb=100, build_dev_ms=8)
+        plan = dict(id="run", matrix=[row])
+        for key in ("median_wall_ms", "p95_wall_ms", "startup_ms", "median_cpu_ms",
+                    "cpu_pct", "artifact_dev_kb", "build_dev_ms", "trial_count"):
+            for value in (0, None):
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    matrix.validate_report(plan, dict(manifest_id="run", rows=[dict(row, **{key: value})]))
 
     def test_reject_incomplete_results(self):
         row = dict(lang="go", version="1.21.13", program="hello", status="ok", verify={"ok": True})
