@@ -24,7 +24,7 @@ Reproducible **stdlib-only** polyglot harness comparing **Go**, **Rust**, **C++ 
 
 > [!TIP]
 > **[📊 View the live benchmark report →](https://gtsteffaniak.github.io/benchmark/)**
-> Interactive charts, sortable tables, per-version comparisons, and a full program × toolchain matrix—refreshed from the latest published `site/data/report.json` on each `main` deploy.
+> Interactive charts, sortable tables, per-version comparisons, and a full program × toolchain matrix—rebuilt across all 33 toolchains × 18 workloads on every push to `main`.
 
 | Site view | What you get |
 |---|---|
@@ -105,73 +105,3 @@ make serve          # preview site/ at http://127.0.0.1:8765/
 make report         # after a bench run: results → site/data/report.json
 make site           # publish site data for main
 make test vet
-```
-
-| Target | Purpose |
-|---|---|
-| `make doctor` | Host + Docker + registry sanity check |
-| `make plan` | Emit `manifest/v1` matrix (respects filters below) |
-| `make pull-images` | Pull container images referenced by toolchains |
-| `make fixtures` | Stage program fixtures for the selected matrix |
-| `make verify` | Correctness-only run (`PROFILE=verify` by default) |
-| `make bench` / `make bench-final` | Timed trials |
-| `make compare` | A/B comparison with bootstrap CIs (`compare` profile) |
-| `make resume` | Continue an interrupted manifest |
-| `make report` | Build `results/<manifest>/report.json` and refresh site data |
-| `make site` | Publish `site/data/report.json` (with `--main` semantics) |
-| `make serve` | Static server for `site/` on port **8765** |
-| `make clean` | Remove scratch artifacts |
-| `make test` / `make vet` | Go harness tests |
-| `make build-tools` | Binaries in `bin/`: `bench-runner`, `bench-watchdog`, `bench-timer` |
-
-**Makefile filters** (optional on any `RUNNER_FLAGS` target):
-
-| Variable | Values | Default |
-|---|---|---|
-| `PROFILE` | `verify`, `explore`, `compare`, `full` | `verify` |
-| `BENCH_LANG` | `go`, `rust`, `cpp`, `java`, `python` | all in matrix |
-| `VER` | Toolchain id from `toolchains.yaml` | all selected versions |
-| `PROG` | Program id from `programs.yaml` | all programs |
-
-> [!IMPORTANT]
-> Heavy runs take a global host lock. Only one benchmark job should own the machine at a time; see admission notes in [`ops/host-provisioning.md`](ops/host-provisioning.md).
-
-## Profiles & CI
-
-Sampling behavior is defined in [`config/profiles.yaml`](config/profiles.yaml):
-
-| Profile | Trials × samples | Rounds | Interleave | Bootstrap CIs | Noise policy |
-|---|---:|---:|---|---|---|
-| **verify** | 1 × 1 | 1 | no | — | ignore |
-| **explore** | 2 × 3 | 1 | yes | — | warn (CV) |
-| **compare** | 3 × 7 | 2 | yes | 2000 @ 95% | reject |
-| **full** | 5 × 11 | 3 | yes | 5000 @ 95% | strict reject |
-
-| Workflow | Trigger | Role |
-|---|---|---|
-| [`verify.yml`](.github/workflows/verify.yml) | `push` to `main`, PRs, `workflow_dispatch` | Harness tests and correctness gates |
-| [`pages.yml`](.github/workflows/pages.yml) | `push` to `main`, `workflow_dispatch` | Deploy GitHub Pages report at **[gtsteffaniak.github.io/benchmark](https://gtsteffaniak.github.io/benchmark/)** |
-
-Pushes to `main` refresh the live site from `site/data/report.json`. Run **`pages`** manually on a branch to regenerate the report and populate **Differences from latest main** (baseline `origin/main:site/data/report.json`); branch builds upload a `site-<branch>` artifact only.
-
-### How a run flows
-
-1. **Config** — registries under `config/` define toolchains, programs, and profiles.
-2. **Plan** — `bench-runner plan` builds the matrix from `programs/` changes or Makefile filters.
-3. **Verify** — programs emit a `RESULT` line; harness checks golden expectations.
-4. **Measure** — `bench-timer` records wall time and rusage; sampler interleaves rounds in longer profiles.
-5. **Report** — `bench-runner report` writes JSON under `results/` and updates `site/data/report.json`.
-6. **Site** — Pages workflow publishes the interactive report.
-
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| [`harness/`](harness/) | Go module `github.com/gtsteffaniak/benchmark/harness` — runner, adapters, report pipeline |
-| [`bin/`](bin/) | `make build-tools` → `bench-runner`, `bench-watchdog`, `bench-timer` |
-| [`config/`](config/) | YAML registries + JSON schemas in [`config/schemas/`](config/schemas/) |
-| [`programs/`](programs/) | Per-language implementations, fixtures, and golden output per workload |
-| [`site/`](site/) | Static report UI (`index.html`, `app.js`, `data/report.json`) |
-| [`docker/`](docker/) | Derived toolchain images (e.g. Rust `1.101.0`) |
-| [`ops/host-provisioning.md`](ops/host-provisioning.md) | Linux host setup, lock path, watchdog install |
-| `results/` | Manifests, JSONL trials, reports (gitignored) |
