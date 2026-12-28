@@ -1,0 +1,7 @@
+.fixtures/
+.scratch/
+results/
+
+# Keep published report data versioned
+!site/data/
+!site/data/report.json

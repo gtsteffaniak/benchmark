@@ -1,0 +1,39 @@
+package adapters
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/gtsteffaniak/benchmark/harness/internal/config"
+)
+
+type JavaAdapter struct {
+	Driver string
+}
+
+func (a *JavaAdapter) Probe(ctx context.Context, ver config.VersionEntry) error {
+	if ver.HomeEnv != "" {
+		if os.Getenv(ver.HomeEnv) == "" {
+			return fmt.Errorf("%s unset", ver.HomeEnv)
+		}
+	}
+	return runProbe(ctx, ver.Probe)
+}
+
+func (a *JavaAdapter) Build(ctx context.Context, req LaunchRequest) (string, error) {
+	dir := programDir(req.RepoRoot, "java", req.ProgramID)
+	classDir := filepath.Join(req.RepoRoot, ".scratch", "java", req.Version.ID, req.ProgramID, "classes")
+	if _, err := os.Stat(filepath.Join(dir, "Main.java")); err != nil {
+		return "", fmt.Errorf("missing %s: %w", dir, err)
+	}
+	if err := localJavaBuild(ctx, dir, classDir); err != nil {
+		return "", err
+	}
+	return classDir, nil
+}
+
+func (a *JavaAdapter) LaunchArgs(req LaunchRequest, built string) []string {
+	return []string{"-cp", built, "Main", "--mode=verify"}
+}

@@ -1,0 +1,15 @@
+version: 1
+program: 01-hello-startup
+description: Print one exact startup line and exit with a RESULT line.
+
+result_line: "RESULT version={version} program={program} mode={mode} lines={lines} checksum={checksum}"
+
+defaults:
+  verify:
+    greeting: "benchmark-hello-v1"
+  bench:
+    greeting: "benchmark-hello-v1"
+
+fixtures:
+  verify: null
+  bench: null

@@ -1,0 +1,17 @@
+version: 1
+program: 10-log-scan
+description: Scan HTTP log lines; tokenize, top-K paths, nearest-rank p95 latency.
+
+result_line: "RESULT version={version} program={program} mode={mode} lines={lines} status200={status200} p95_ms={p95_ms} checksum={checksum}"
+
+defaults:
+  verify:
+    lines: 5000
+    topk: 10
+  bench:
+    lines: 200000
+    topk: 10
+
+fixtures:
+  verify: fixtures/access-tiny.log
+  bench: null

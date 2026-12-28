@@ -1,0 +1,17 @@
+version: 1
+program: 14-parallel-merge-sort
+description: Parallel merge sort int64 values with fixed partitions.
+
+result_line: "RESULT version={version} program={program} mode={mode} count={count} workers={workers} checksum={checksum}"
+
+defaults:
+  verify:
+    count: 100000
+    workers: 4
+  bench:
+    count: 5000000
+    workers: 4
+
+fixtures:
+  verify: null
+  bench: null

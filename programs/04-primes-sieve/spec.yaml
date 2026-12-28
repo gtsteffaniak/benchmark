@@ -1,0 +1,15 @@
+version: 1
+program: 04-primes-sieve
+description: Sieve of Eratosthenes; count primes and xor-sum checksum below limit.
+
+result_line: "RESULT version={version} program={program} mode={mode} limit={limit} primes={primes} checksum={checksum}"
+
+defaults:
+  verify:
+    limit: 1000000
+  bench:
+    limit: 50000000
+
+fixtures:
+  verify: null
+  bench: null

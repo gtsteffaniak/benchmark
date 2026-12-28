@@ -1,1 +1,41 @@
 # benchmark
+
+Polyglot performance harness for comparing implementations of the same workloads across Go, Rust, C++ (GCC), Java, and Python toolchains.
+
+## Operating model
+
+1. **Config** — `config/toolchains.yaml` (33 pinned versions), `config/programs.yaml` (18 workloads), and `config/profiles.yaml` (`verify`, `explore`, `compare`, `full`) define what runs and how aggressively to sample.
+2. **Plan** — `bench-runner plan` builds a `manifest/v1` matrix from changed paths under `programs/` or from `Makefile` filters (`BENCH_LANG`, `VER`, `PROG`, `PROFILE`).
+3. **Admission** — Host runs acquire `/run/lock/benchmarks/host.lock` via `flock`; busy hosts return `deferred_busy` and journal the event.
+4. **Verify** — Programs print a `RESULT` line; the harness checks `programs/<id>/golden/verify/` expectations (exact/hash/numeric tolerance).
+5. **Measure** — `bench-timer` wraps child processes with `CLOCK_MONOTONIC` wall time and `wait4` rusage; the sampler interleaves rounds and applies bootstrap CIs in `compare` / `full`.
+6. **Report** — `bench-runner report` writes `results/<manifest>/report.json` and updates `site/data/report.json`, including deltas against the previous published report.
+
+## Quick start
+
+```bash
+make doctor
+make plan PROFILE=verify BENCH_LANG=go VER=1.22.12 PROG=01-hello-startup
+make verify BENCH_LANG=go PROG=01-hello-startup
+make serve
+make test vet
+```
+
+Derived Rust `1.101.0` builds from `docker/rust-1.101.0.Dockerfile`. Host setup is documented in `ops/host-provisioning.md`.
+
+## Layout
+
+| Path | Purpose |
+|------|---------|
+| `harness/` | Go 1.22+ module (`github.com/gtsteffaniak/benchmark/harness`) |
+| `config/` | YAML registries and JSON schemas |
+| `results/` | Manifests, JSONL trials, reports (gitignored) |
+| `programs/` | Per-language implementations (added separately) |
+| `site/` | Published report data |
+
+## Makefile variables
+
+- `PROFILE` — `verify` (default), `explore`, `compare`, `full`
+- `BENCH_LANG` — `go`, `rust`, `cpp`, `java`, `python`
+- `VER` — toolchain id from `toolchains.yaml`
+- `PROG` — program id from `programs.yaml`

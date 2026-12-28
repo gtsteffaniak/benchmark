@@ -1,0 +1,1 @@
+RESULT version=1 program=02-cli-arg-parser mode=verify vectors=200 flags=150 positionals=406 checksum=13f631ef6a6fdd25

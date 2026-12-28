@@ -1,0 +1,15 @@
+version: 1
+program: 07-graph-dijkstra
+description: Dijkstra shortest paths from node 0 on a directed graph fixture.
+
+result_line: "RESULT version={version} program={program} mode={mode} nodes={nodes} edges={edges} reachable={reachable} checksum={checksum}"
+
+defaults:
+  verify:
+    nodes: 2000
+  bench:
+    nodes: 100000
+
+fixtures:
+  verify: fixtures/graph-tiny.edges
+  bench: fixtures/graph-full.edges

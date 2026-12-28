@@ -1,0 +1,41 @@
+name: measure
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: Create immutable manifest
+        run: go -C harness run ./cmd/bench-runner plan --profile compare > manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measure-manifest
+          path: manifest.json
+
+  measure:
+    needs: plan
+    runs-on: [self-hosted, linux, x64, benchmark-01]
+    environment: benchmark
+    permissions:
+      contents: read
+    concurrency:
+      group: benchmark-01
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: measure-manifest
+      - name: Reserved benchmark block
+        run: |
+          echo "Worker consumes manifest on reserved host (bench-runner resume/compare)."
+          test -f manifest.json

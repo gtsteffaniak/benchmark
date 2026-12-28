@@ -1,0 +1,138 @@
+schema: toolchains/v1
+
+clang:
+  enabled: false
+
+languages:
+  go:
+    driver: container
+    versions:
+      - id: "1.28rc1"
+        image: golang:1.28rc1
+        preview: true
+        probe: ["go", "version"]
+      - id: "1.27.5"
+        image: golang:1.27.5
+        probe: ["go", "version"]
+      - id: "1.26.12"
+        image: golang:1.26.12
+        probe: ["go", "version"]
+      - id: "1.25.14"
+        image: golang:1.25.14
+        probe: ["go", "version"]
+      - id: "1.24.13"
+        image: golang:1.24.13
+        probe: ["go", "version"]
+      - id: "1.23.12"
+        image: golang:1.23.12
+        probe: ["go", "version"]
+      - id: "1.22.12"
+        image: golang:1.22.12
+        verify_pin: true
+        probe: ["go", "version"]
+      - id: "1.21.13"
+        image: golang:1.21.13
+        probe: ["go", "version"]
+
+  rust:
+    driver: container
+    versions:
+      - id: "1.101.0"
+        derived: true
+        dockerfile: docker/rust-1.101.0.Dockerfile
+        image: benchmark/rust:1.101.0
+        probe: ["rustc", "--version"]
+      - id: "1.100.1"
+        image: rust:1.100.1
+        probe: ["rustc", "--version"]
+      - id: "1.99.1"
+        image: rust:1.99.1
+        probe: ["rustc", "--version"]
+      - id: "1.98.1"
+        image: rust:1.98.1
+        probe: ["rustc", "--version"]
+      - id: "1.97.1"
+        image: rust:1.97.1
+        probe: ["rustc", "--version"]
+      - id: "1.96.1"
+        image: rust:1.96.1
+        verify_pin: true
+        probe: ["rustc", "--version"]
+
+  cpp:
+    driver: container
+    versions:
+      - id: "gcc-16.2.0"
+        image: gcc:16.2.0
+        probe: ["g++", "--version"]
+      - id: "gcc-15.3.0"
+        image: gcc:15.3.0
+        probe: ["g++", "--version"]
+      - id: "gcc-14.4.0"
+        image: gcc:14.4.0
+        probe: ["g++", "--version"]
+      - id: "gcc-13.5.0"
+        image: gcc:13.5.0
+        verify_pin: true
+        probe: ["g++", "--version"]
+      - id: "gcc-12.5.0"
+        image: gcc:12.5.0
+        probe: ["g++", "--version"]
+      - id: "gcc-11.5.0"
+        image: gcc:11.5.0
+        probe: ["g++", "--version"]
+
+  java:
+    driver: container
+    versions:
+      - id: "temurin-27"
+        image: eclipse-temurin:27.0.1.1_4-jdk
+        probe: ["java", "-version"]
+      - id: "temurin-26"
+        image: eclipse-temurin:26.0.2.1_1-jdk
+        probe: ["java", "-version"]
+      - id: "temurin-25"
+        image: eclipse-temurin:25.0.5.1_2-jdk
+        probe: ["java", "-version"]
+      - id: "temurin-24"
+        image: eclipse-temurin:24.0.2_12-jdk
+        probe: ["java", "-version"]
+      - id: "temurin-23"
+        image: eclipse-temurin:23.0.2_7-jdk
+        probe: ["java", "-version"]
+      - id: "temurin-22"
+        image: eclipse-temurin:22.0.2_9-jdk
+        probe: ["java", "-version"]
+      - id: "temurin-21"
+        image: eclipse-temurin:21.0.13.1_2-jdk
+        verify_pin: true
+        probe: ["java", "-version"]
+
+  python:
+    driver: container
+    versions:
+      - id: "3.15.3"
+        image: python:3.15.3
+        binary: python3
+        probe: ["python3", "--version"]
+      - id: "3.14.11"
+        image: python:3.14.11
+        binary: python3
+        probe: ["python3", "--version"]
+      - id: "3.13.18"
+        image: python:3.13.18
+        binary: python3
+        probe: ["python3", "--version"]
+      - id: "3.12.16"
+        image: python:3.12.16
+        binary: python3
+        verify_pin: true
+        probe: ["python3", "--version"]
+      - id: "3.11.18"
+        image: python:3.11.18
+        binary: python3
+        probe: ["python3", "--version"]
+      - id: "3.10.22"
+        image: python:3.10.22
+        binary: python3
+        probe: ["python3", "--version"]

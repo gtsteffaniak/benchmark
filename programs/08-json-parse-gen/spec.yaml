@@ -1,0 +1,13 @@
+version: 1
+program: 08-json-parse-gen
+description: Parse JSON subset, transform values, re-serialize deterministically.
+
+result_line: "RESULT version={version} program={program} mode={mode} objects={objects} checksum={checksum}"
+
+defaults:
+  verify: {}
+  bench: {}
+
+fixtures:
+  verify: fixtures/doc-tiny.json
+  bench: fixtures/doc-full.json

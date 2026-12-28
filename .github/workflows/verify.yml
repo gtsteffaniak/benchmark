@@ -1,0 +1,43 @@
+name: Verify
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Harness profile
+        required: false
+        default: verify
+      lang:
+        description: BENCH_LANG filter (optional)
+        required: false
+        default: ""
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+          cache-dependency-path: harness/go.sum
+      - name: Install toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rustc g++ default-jdk python3
+      - name: Doctor
+        run: make doctor
+      - name: Verify (pinned Go smoke)
+        run: make verify PROFILE=verify BENCH_LANG=go VER=1.22.12 PROG=01-hello-startup
+      - name: Verify matrix (optional filters)
+        env:
+          PROFILE: ${{ github.event.inputs.profile || 'verify' }}
+          BENCH_LANG: ${{ github.event.inputs.lang }}
+        run: |
+          set -euo pipefail
+          FLAGS=(--profile "$PROFILE")
+          if [ -n "${BENCH_LANG:-}" ]; then FLAGS+=(--lang "$BENCH_LANG"); fi
+          go -C harness run ./cmd/bench-runner verify "${FLAGS[@]}"

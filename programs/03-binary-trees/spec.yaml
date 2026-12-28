@@ -1,0 +1,15 @@
+version: 1
+program: 03-binary-trees
+description: Allocate and traverse perfect binary trees; checksum node visit order.
+
+result_line: "RESULT version={version} program={program} mode={mode} depth={depth} nodes={nodes} checksum={checksum}"
+
+defaults:
+  verify:
+    depth: 12
+  bench:
+    depth: 18
+
+fixtures:
+  verify: null
+  bench: null

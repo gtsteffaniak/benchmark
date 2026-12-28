@@ -1,0 +1,17 @@
+version: 1
+program: 11-lru-cache-sim
+description: Replay PUT/GET ops against fixed-capacity LRU.
+
+result_line: "RESULT version={version} program={program} mode={mode} ops={ops} hits={hits} evictions={evictions} checksum={checksum}"
+
+defaults:
+  verify:
+    ops: 50000
+    capacity: 256
+  bench:
+    ops: 2000000
+    capacity: 256
+
+fixtures:
+  verify: fixtures/ops-tiny.txt
+  bench: null

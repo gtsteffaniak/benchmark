@@ -1,0 +1,15 @@
+version: 1
+program: 18-mini-kv-engine
+description: Deterministic KV WAL replay with compaction.
+
+result_line: "RESULT version={version} program={program} mode={mode} ops={ops} keys={keys} checksum={checksum}"
+
+defaults:
+  verify:
+    ops: 10000
+  bench:
+    ops: 500000
+
+fixtures:
+  verify: fixtures/wal-tiny.txt
+  bench: null

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gtsteffaniak/benchmark/schemas/report.v1.json",
+  "title": "BenchmarkReport",
+  "type": "object",
+  "required": ["schema", "generated_at", "manifest_id", "profile", "summary", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "report/v1" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "manifest_id": { "type": "string" },
+    "profile": { "type": "string" },
+    "prev_manifest_id": { "type": "string" },
+    "summary": {
+      "type": "object",
+      "required": ["trials", "passed", "failed"],
+      "additionalProperties": false,
+      "properties": {
+        "trials": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "noisy": { "type": "integer", "minimum": 0 },
+        "control_drift_ratio": { "type": "number" }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lang", "version", "program", "status", "median_wall_ms"],
+        "additionalProperties": false,
+        "properties": {
+          "lang": { "type": "string" },
+          "version": { "type": "string" },
+          "program": { "type": "string" },
+          "status": { "type": "string" },
+          "median_wall_ms": { "type": "number" },
+          "p95_wall_ms": { "type": "number" },
+          "delta_pct": { "type": "number" },
+          "ci_low_pct": { "type": "number" },
+          "ci_high_pct": { "type": "number" },
+          "redacted": { "type": "boolean" }
+        }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "boolean" },
+        "paths": { "type": "boolean" }
+      }
+    },
+    "environment": { "type": "object" },
+    "manifest": { "type": "object" }
+  }
+}

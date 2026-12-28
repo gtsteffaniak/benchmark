@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gtsteffaniak/benchmark/schemas/trial.v1.json",
+  "title": "BenchmarkTrial",
+  "type": "object",
+  "required": ["schema", "manifest_id", "trial_index", "lang", "version", "program", "status", "timing"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "trial/v1" },
+    "manifest_id": { "type": "string" },
+    "trial_index": { "type": "integer", "minimum": 0 },
+    "lang": { "type": "string" },
+    "version": { "type": "string" },
+    "program": { "type": "string" },
+    "profile": { "type": "string" },
+    "status": { "enum": ["ok", "failed", "skipped", "noisy"] },
+    "timing": {
+      "type": "object",
+      "required": ["wall_ns"],
+      "additionalProperties": false,
+      "properties": {
+        "wall_ns": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "user_ns": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "sys_ns": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": { "type": "boolean" },
+        "result_line": { "type": "string" },
+        "expected_sha256": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "median_wall_ns": { "type": "integer" },
+        "p95_wall_ns": { "type": "integer" },
+        "cv": { "type": "number" }
+      }
+    },
+    "error": { "type": "string" },
+    "recorded_at": { "type": "string", "format": "date-time" }
+  }
+}

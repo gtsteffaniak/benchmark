@@ -1,0 +1,19 @@
+version: 1
+program: 12-worker-pool-pipeline
+description: Bounded worker pool processes deterministic items.
+
+result_line: "RESULT version={version} program={program} mode={mode} items={items} workers={workers} checksum={checksum}"
+
+defaults:
+  verify:
+    items: 10000
+    workers: 4
+    queue: 64
+  bench:
+    items: 200000
+    workers: 4
+    queue: 64
+
+fixtures:
+  verify: null
+  bench: null

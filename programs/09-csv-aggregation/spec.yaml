@@ -1,0 +1,13 @@
+version: 1
+program: 09-csv-aggregation
+description: Stream CSV rows and aggregate sum/count per category key.
+
+result_line: "RESULT version={version} program={program} mode={mode} rows={rows} groups={groups} checksum={checksum}"
+
+defaults:
+  verify: {}
+  bench: {}
+
+fixtures:
+  verify: fixtures/data-tiny.csv
+  bench: fixtures/data-full.csv

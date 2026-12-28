@@ -1,0 +1,1 @@
+RESULT version=1 program=14-parallel-merge-sort mode=verify count=100000 workers=4 checksum=54da0638b674e1d6

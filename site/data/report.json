@@ -1,0 +1,12 @@
+{
+  "schema": "report/v1",
+  "generated_at": "2026-12-28T00:00:00Z",
+  "manifest_id": "bootstrap",
+  "profile": "verify",
+  "summary": {
+    "trials": 0,
+    "passed": 0,
+    "failed": 0
+  },
+  "rows": []
+}

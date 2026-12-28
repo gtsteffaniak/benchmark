@@ -1,0 +1,1 @@
+RESULT version=1 program=05-nbody mode=verify bodies=5 steps=100000 energy_checksum=bf693a36b70ff1fc
