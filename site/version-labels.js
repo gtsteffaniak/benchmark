@@ -4,8 +4,8 @@
   const LANG_COLORS = {
     go: "#38bdf8",
     rust: "#fb923c",
-    cpp: "#818cf8",
-    java: "#f43f5e",
+    cpp: "#a99bff",
+    java: "#ff8198",
     python: "#4ade80",
   };
 

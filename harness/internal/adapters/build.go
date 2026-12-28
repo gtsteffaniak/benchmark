@@ -45,7 +45,7 @@ func ensureGoMod(dir, progID string) error {
 	if _, err := os.Stat(modPath); err == nil {
 		return nil
 	}
-	mod := fmt.Sprintf("module github.com/gtsteffaniak/benchmark/programs/%s\n\ngo 1.22\n", progID)
+	mod := fmt.Sprintf("module github.com/gtsteffaniak/benchmark/programs/%s\n\ngo 1.21\n", progID)
 	return os.WriteFile(modPath, []byte(mod), 0o644)
 }
 
