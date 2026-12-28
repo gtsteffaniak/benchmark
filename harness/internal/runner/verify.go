@@ -3,7 +3,10 @@ package runner
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -11,6 +14,7 @@ import (
 	"github.com/gtsteffaniak/benchmark/harness/internal/config"
 	"github.com/gtsteffaniak/benchmark/harness/internal/docker"
 	"github.com/gtsteffaniak/benchmark/harness/internal/model"
+	"github.com/gtsteffaniak/benchmark/harness/internal/storage"
 	"github.com/gtsteffaniak/benchmark/harness/internal/verify"
 )
 
@@ -20,6 +24,14 @@ type VerifyOptions struct {
 	Prog     config.Program
 	Ver      config.VersionEntry
 	Timeout  time.Duration
+	Stage    string
+}
+
+// A preparation job and its runtime job mount the checkout at the same path.
+type preparedBuild struct {
+	Path          string
+	BuildWallNS   int64
+	ArtifactBytes int64
 }
 
 func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
@@ -48,16 +60,41 @@ func VerifyCell(ctx context.Context, opts VerifyOptions) (model.Trial, error) {
 		WorkUnits:    opts.Prog.WorkUnits,
 		ForceRebuild: true,
 	}
-	buildStart := time.Now()
-	built, err := ad.Build(ctx, req)
-	buildNS := time.Since(buildStart).Nanoseconds()
-	if err != nil {
-		trial.Error = err.Error()
-		return trial, nil
+	dir := filepath.Join(req.RepoRoot, ".scratch", req.Lang, req.Version.ID, req.ProgramID)
+	metadata := filepath.Join(dir, "prepared.json")
+	var build preparedBuild
+	if opts.Stage == "prebuilt" {
+		data, err := os.ReadFile(metadata)
+		if err != nil {
+			return trial, err
+		}
+		if err := json.Unmarshal(data, &build); err != nil {
+			return trial, err
+		}
+		if _, err := os.Stat(build.Path); err != nil {
+			return trial, err
+		}
+	} else {
+		start := time.Now()
+		path, err := ad.Build(ctx, req)
+		build.BuildWallNS = time.Since(start).Nanoseconds()
+		if err != nil {
+			trial.Error = err.Error()
+			return trial, nil
+		}
+		build.Path = path
+		build.ArtifactBytes = adapters.ArtifactSize(req.RepoRoot, req.Lang, req.Version.ID, req.ProgramID, path)
+		if opts.Stage == "prepare" {
+			if err := storage.WriteJSONAtomic(metadata, build); err != nil {
+				return trial, err
+			}
+			trial.Status = "prepared"
+			return trial, nil
+		}
 	}
-	trial.Timing.BuildWallNS = buildNS
-	trial.Timing.ArtifactBytes = adapters.ArtifactSize(req.RepoRoot, opts.Cell.Lang, opts.Ver.ID, opts.Cell.Program, built)
-
+	trial.Timing.BuildWallNS = build.BuildWallNS
+	trial.Timing.ArtifactBytes = build.ArtifactBytes
+	built := build.Path
 	args := ad.LaunchArgs(req, built)
 	progDir := adapters.ProgramDir(opts.RepoRoot, opts.Cell.Lang, opts.Cell.Program)
 
