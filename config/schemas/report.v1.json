@@ -52,6 +52,16 @@
       }
     },
     "environment": { "type": "object" },
-    "manifest": { "type": "object" }
+    "manifest": { "type": "object" },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "branch": { "type": "string" },
+        "ref": { "type": "string" },
+        "is_main": { "type": "boolean" }
+      }
+    },
+    "comparison_to_main": { "type": "object" }
   }
 }

@@ -33,6 +33,7 @@ type CLI struct {
 	Compare    compareCmd    `cmd:"compare" help:"Compare profile with bootstrap CIs."`
 	Resume     resumeCmd     `cmd:"resume" help:"Print latest manifest id."`
 	Report     reportCmd     `cmd:"report" help:"Build report.json from results."`
+	Site       siteCmd       `cmd:"site" help:"Publish site/data/report.json (main or branch vs main)."`
 	Clean      cleanCmd      `cmd:"clean" help:"Remove scratch and results."`
 }
 
@@ -71,6 +72,13 @@ type compareCmd struct {
 
 type reportCmd struct {
 	Profile string `help:"Ignored; for Makefile symmetry."`
+}
+
+type siteCmd struct {
+	Main     bool   `help:"Mark as production main build (no comparison section)."`
+	Baseline string `help:"Path to main branch report.json for branch comparisons." type:"existingfile"`
+	Branch   string `help:"Git branch name (defaults to BENCH_BRANCH or GITHUB_REF_NAME)."`
+	Ref      string `help:"Git commit SHA (defaults to BENCH_REF or GITHUB_SHA)."`
 }
 
 func main() {
@@ -163,6 +171,14 @@ func (r *reportCmd) Run(c *CLI) error {
 		return err
 	}
 	return runReport(root, r.Profile)
+}
+
+func (s *siteCmd) Run(c *CLI) error {
+	root, err := c.repoRoot()
+	if err != nil {
+		return err
+	}
+	return runSite(root, s)
 }
 
 func (cleanCmd) Run(c *CLI) error {
@@ -402,6 +418,58 @@ func runReport(repoRoot string, profile string) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(rep.Summary)
+}
+
+func runSite(repoRoot string, s *siteCmd) error {
+	sitePath := filepath.Join(repoRoot, "site", "data", "report.json")
+	rep, err := report.LoadReportFile(sitePath)
+	if err != nil {
+		if rerr := runReport(repoRoot, ""); rerr != nil {
+			return fmt.Errorf("no site report and no results: %w", err)
+		}
+		rep, err = report.LoadReportFile(sitePath)
+		if err != nil {
+			return err
+		}
+	}
+	branch := s.Branch
+	if branch == "" {
+		branch = os.Getenv("BENCH_BRANCH")
+	}
+	if branch == "" {
+		branch = os.Getenv("GITHUB_REF_NAME")
+	}
+	ref := s.Ref
+	if ref == "" {
+		ref = os.Getenv("BENCH_REF")
+	}
+	if ref == "" {
+		ref = os.Getenv("GITHUB_SHA")
+	}
+	main := s.Main
+	if !main && branch == "main" {
+		main = true
+	}
+	var baseline *model.Report
+	if !main {
+		if s.Baseline == "" {
+			return fmt.Errorf("branch site publish requires --baseline (main report.json)")
+		}
+		b, err := report.LoadReportFile(s.Baseline)
+		if err != nil {
+			return err
+		}
+		baseline = &b
+	}
+	_, err = report.PublishSite(report.SiteOptions{
+		RepoRoot: repoRoot,
+		Report:   rep,
+		Main:     main,
+		Branch:   branch,
+		Ref:      ref,
+		Baseline: baseline,
+	})
+	return err
 }
 
 func runClean(repoRoot string) error {

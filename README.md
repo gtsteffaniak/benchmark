@@ -18,6 +18,7 @@ make doctor
 make plan PROFILE=verify BENCH_LANG=go VER=1.22.12 PROG=01-hello-startup
 make verify BENCH_LANG=go PROG=01-hello-startup
 make serve
+make site
 make test vet
 ```
 

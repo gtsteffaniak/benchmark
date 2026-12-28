@@ -2,8 +2,8 @@
   "schema": "report/v1",
   "generated_at": "2026-12-28T12:00:00Z",
   "manifest_id": "mnf_2026-12-28_compare_a",
-  "prev_manifest_id": "mnf_2026-12-20_compare_a",
   "profile": "compare",
+  "prev_manifest_id": "mnf_2026-12-20_compare_a",
   "summary": {
     "trials": 24,
     "passed": 22,
@@ -11,20 +11,105 @@
     "noisy": 1,
     "control_drift_ratio": 0.018
   },
+  "rows": [
+    {
+      "lang": "go",
+      "version": "1.27.5",
+      "program": "01-hello-startup",
+      "status": "ok",
+      "median_wall_ms": 12.4,
+      "p95_wall_ms": 14.1,
+      "delta_pct": -2.1,
+      "ci_low_pct": -4.5,
+      "ci_high_pct": 0.3
+    },
+    {
+      "lang": "go",
+      "version": "1.27.5",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 842,
+      "p95_wall_ms": 910.2,
+      "delta_pct": 1.2
+    },
+    {
+      "lang": "go",
+      "version": "1.25.14",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 871.5,
+      "p95_wall_ms": 948,
+      "delta_pct": 4.8
+    },
+    {
+      "lang": "rust",
+      "version": "1.100.1",
+      "program": "10-log-scan",
+      "status": "ok",
+      "median_wall_ms": 795.2,
+      "p95_wall_ms": 860.4,
+      "delta_pct": -1
+    },
+    {
+      "lang": "rust",
+      "version": "1.100.1",
+      "program": "14-parallel-merge-sort",
+      "status": "noisy",
+      "median_wall_ms": 4200,
+      "p95_wall_ms": 5100,
+      "delta_pct": 8.2
+    },
+    {
+      "lang": "cpp",
+      "version": "gcc:14.4.0",
+      "program": "13-concurrent-http-server",
+      "status": "ok",
+      "median_wall_ms": 310.5,
+      "p95_wall_ms": 388,
+      "delta_pct": -5.4
+    },
+    {
+      "lang": "java",
+      "version": "21.0.13",
+      "program": "11-lru-cache-sim",
+      "status": "ok",
+      "median_wall_ms": 1250,
+      "p95_wall_ms": 1402,
+      "delta_pct": 0.6
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "18-mini-kv-engine",
+      "status": "ok",
+      "median_wall_ms": 2100,
+      "p95_wall_ms": 2450,
+      "delta_pct": 3.1
+    },
+    {
+      "lang": "python",
+      "version": "3.12.16",
+      "program": "17-lz77-compress",
+      "status": "failed",
+      "median_wall_ms": 0
+    },
+    {
+      "lang": "go",
+      "version": "1.28rc1",
+      "program": "06-matrix-mul",
+      "status": "ok",
+      "median_wall_ms": 520,
+      "p95_wall_ms": 580,
+      "redacted": true
+    }
+  ],
   "redaction": {
     "host": true,
     "paths": true
   },
-  "rows": [
-    {"lang": "go", "version": "1.27.5", "program": "01-hello-startup", "status": "ok", "median_wall_ms": 12.4, "p95_wall_ms": 14.1, "delta_pct": -2.1, "ci_low_pct": -4.5, "ci_high_pct": 0.3},
-    {"lang": "go", "version": "1.27.5", "program": "10-log-scan", "status": "ok", "median_wall_ms": 842.0, "p95_wall_ms": 910.2, "delta_pct": 1.2},
-    {"lang": "go", "version": "1.25.14", "program": "10-log-scan", "status": "ok", "median_wall_ms": 871.5, "p95_wall_ms": 948.0, "delta_pct": 4.8},
-    {"lang": "rust", "version": "1.100.1", "program": "10-log-scan", "status": "ok", "median_wall_ms": 795.2, "p95_wall_ms": 860.4, "delta_pct": -1.0},
-    {"lang": "rust", "version": "1.100.1", "program": "14-parallel-merge-sort", "status": "noisy", "median_wall_ms": 4200.0, "p95_wall_ms": 5100.0, "delta_pct": 8.2},
-    {"lang": "cpp", "version": "gcc:14.4.0", "program": "13-concurrent-http-server", "status": "ok", "median_wall_ms": 310.5, "p95_wall_ms": 388.0, "delta_pct": -5.4},
-    {"lang": "java", "version": "21.0.13", "program": "11-lru-cache-sim", "status": "ok", "median_wall_ms": 1250.0, "p95_wall_ms": 1402.0, "delta_pct": 0.6},
-    {"lang": "python", "version": "3.12.16", "program": "18-mini-kv-engine", "status": "ok", "median_wall_ms": 2100.0, "p95_wall_ms": 2450.0, "delta_pct": 3.1},
-    {"lang": "python", "version": "3.12.16", "program": "17-lz77-compress", "status": "failed", "median_wall_ms": null, "p95_wall_ms": null, "delta_pct": null},
-    {"lang": "go", "version": "1.28rc1", "program": "06-matrix-mul", "status": "ok", "median_wall_ms": 520.0, "p95_wall_ms": 580.0, "delta_pct": null, "redacted": true}
-  ]
+  "build": {
+    "branch": "main",
+    "ref": "localtest",
+    "is_main": true
+  }
 }

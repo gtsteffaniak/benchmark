@@ -50,6 +50,9 @@ resume:
 report:
 	$(GO) run ./cmd/bench-runner report $(RUNNER_FLAGS)
 
+site:
+	$(GO) run ./cmd/bench-runner site --main
+
 serve:
 	python3 -m http.server 8765 --bind 127.0.0.1 --directory $(REPO_ROOT)/site
 

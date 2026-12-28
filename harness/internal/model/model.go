@@ -77,14 +77,50 @@ type Stats struct {
 }
 
 type Report struct {
-	Schema         string        `json:"schema"`
-	GeneratedAt    time.Time     `json:"generated_at"`
-	ManifestID     string        `json:"manifest_id"`
-	Profile        string        `json:"profile"`
-	PrevManifestID string        `json:"prev_manifest_id,omitempty"`
-	Summary        ReportSummary `json:"summary"`
-	Rows           []ReportRow   `json:"rows"`
-	Redaction      *Redaction    `json:"redaction,omitempty"`
+	Schema           string          `json:"schema"`
+	GeneratedAt      time.Time       `json:"generated_at"`
+	ManifestID       string          `json:"manifest_id"`
+	Profile          string          `json:"profile"`
+	PrevManifestID   string          `json:"prev_manifest_id,omitempty"`
+	Summary          ReportSummary   `json:"summary"`
+	Rows             []ReportRow     `json:"rows"`
+	Redaction        *Redaction      `json:"redaction,omitempty"`
+	Build            *BuildProv      `json:"build,omitempty"`
+	ComparisonToMain *MainComparison `json:"comparison_to_main,omitempty"`
+}
+
+// BuildProv records which git ref produced this published report.
+type BuildProv struct {
+	Branch string `json:"branch,omitempty"`
+	Ref    string `json:"ref,omitempty"`
+	IsMain bool   `json:"is_main,omitempty"`
+}
+
+// MainComparison highlights branch (or preview) diffs vs latest main.
+type MainComparison struct {
+	BaselineManifestID  string               `json:"baseline_manifest_id"`
+	BaselineGeneratedAt time.Time            `json:"baseline_generated_at"`
+	BaselineBranch      string               `json:"baseline_branch"`
+	ComparedAt          time.Time            `json:"compared_at"`
+	Added               int                  `json:"added,omitempty"`
+	Removed             int                  `json:"removed,omitempty"`
+	StatusChanges       int                  `json:"status_changes,omitempty"`
+	Faster              int                  `json:"faster,omitempty"`
+	Slower              int                  `json:"slower,omitempty"`
+	Unchanged           int                  `json:"unchanged,omitempty"`
+	Rows                []MainComparisonRow  `json:"rows,omitempty"`
+}
+
+type MainComparisonRow struct {
+	Lang           string   `json:"lang"`
+	Version        string   `json:"version"`
+	Program        string   `json:"program"`
+	Change         string   `json:"change"`
+	MainStatus     string   `json:"main_status,omitempty"`
+	BranchStatus   string   `json:"branch_status,omitempty"`
+	MainMedianMS   *float64 `json:"main_median_wall_ms,omitempty"`
+	BranchMedianMS *float64 `json:"branch_median_wall_ms,omitempty"`
+	DeltaPct       *float64 `json:"delta_pct,omitempty"`
 }
 
 type ReportSummary struct {

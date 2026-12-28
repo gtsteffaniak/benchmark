@@ -125,6 +125,38 @@
     );
   }
 
+  function renderMainComparison(cmp) {
+    const summary = el("p", {
+      className: "muted",
+      text: `Compared to main (${cmp.baseline_manifest_id || "baseline"}): ${cmp.faster ?? 0} faster, ${cmp.slower ?? 0} slower, ${cmp.status_changes ?? 0} status changes, ${cmp.added ?? 0} added, ${cmp.removed ?? 0} removed.`,
+    });
+    const table = el("table");
+    const head = el("thead", {}, el("tr", {}, ...["Change", "Lang", "Program", "Main ms", "Branch ms", "Δ%", "Status"].map((h) => el("th", { text: h, scope: "col" }))));
+    const tbody = el("tbody");
+    const rows = (cmp.rows || []).filter((r) => r.change && r.change !== "unchanged").slice(0, 50);
+    for (const r of rows) {
+      tbody.appendChild(
+        el(
+          "tr",
+          {},
+          el("td", { text: escapeCell(r.change) }),
+          el("td", { text: escapeCell(r.lang) }),
+          el("td", { text: escapeCell(r.program) }),
+          el("td", { text: numericOrDash(r.main_median_wall_ms, 2) }),
+          el("td", { text: numericOrDash(r.branch_median_wall_ms, 2) }),
+          el("td", { text: numericOrDash(r.delta_pct, 1) }),
+          el("td", { text: escapeCell(`${r.main_status || "—"} → ${r.branch_status || "—"}`) }),
+        ),
+      );
+    }
+    table.appendChild(head);
+    table.appendChild(tbody);
+    if (rows.length === 0) {
+      table.appendChild(el("caption", { text: "No material differences vs main (or metrics match within 1%)." }));
+    }
+    return el("section", { className: "panel" }, el("h2", { text: "Differences from latest main" }), summary, el("div", { className: "table-wrap" }, table));
+  }
+
   function renderOverview(main) {
     const s = state.report.summary || {};
     const dl = el("dl", { className: "kv" });
@@ -142,9 +174,22 @@
       dl.appendChild(el("dt", { text: "Previous manifest" }));
       dl.appendChild(el("dd", { text: state.report.prev_manifest_id }));
     }
+    if (state.report.build) {
+      const b = state.report.build;
+      dl.appendChild(el("dt", { text: "Build branch" }));
+      dl.appendChild(el("dd", { text: b.branch || "—" }));
+      if (b.ref) {
+        dl.appendChild(el("dt", { text: "Build ref" }));
+        dl.appendChild(el("dd", { text: b.ref.slice(0, 12) }));
+      }
+    }
 
     const canvas = el("canvas", { id: "chart-overview", height: "120" });
     main.appendChild(el("section", { className: "panel", "data-view": "overview" }, el("h2", { text: "Summary" }), dl));
+    const cmp = state.report.comparison_to_main;
+    if (cmp && !state.report.build?.is_main) {
+      main.appendChild(renderMainComparison(cmp));
+    }
     main.appendChild(
       el(
         "section",
